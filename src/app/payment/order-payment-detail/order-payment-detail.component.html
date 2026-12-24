@@ -1,0 +1,134 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title d-flex align-items-center flex-wrap gap-2">
+          Chi tiết đơn hàng
+          <span class="app-badge app-badge-warning" *ngIf="'ORDER_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đặt hàng thành công</span>
+          <span class="app-badge app-badge-info" *ngIf="'ORDER_CONFIRM' == orderPayment?.orderPaymentStatus">Đang giao hàng</span>
+          <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == orderPayment?.orderPaymentStatus">Đơn hàng hủy bỏ</span>
+          <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == orderPayment?.orderPaymentStatus">Đơn hàng trả về</span>
+          <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đã giao hàng</span>
+        </h1>
+        <p class="page-subtitle">Mã đơn hàng: {{orderPayment?.idShoppingCart}}</p>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button *ngIf="role == 'ROLE_ADMIN' && orderPayment?.orderPaymentStatus == 'ORDER_SUCCESSFUL'"
+              (click)="updateStatusPayment('ORDER_CONFIRM')" type="button" class="btn btn-primary">
+        <span class="material-icons">local_shipping</span>Xác nhận đơn hàng
+      </button>
+      <button *ngIf="checkDelivery()"
+              (click)="updateStatusPayment('DELIVERY_SUCCESSFUL')" type="button" class="btn btn-primary">
+        <span class="material-icons">inventory</span>Đã nhận được hàng
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-4 animate-bottom">
+    <div class="col-lg-8">
+      <!-- Thông tin đơn hàng -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title"><span class="material-icons">receipt_long</span>Thông tin đơn hàng</h2>
+        </div>
+        <div class="app-card-body">
+          <dl class="info-list">
+            <dt>Mã đơn hàng</dt>
+            <dd class="text-break">{{orderPayment?.idShoppingCart}}</dd>
+            <dt>Tổng tiền đơn hàng</dt>
+            <dd><span class="price-text">{{orderPayment?.totalOrderAmount | priceFormat}} VNĐ</span></dd>
+            <dt>Ngày đặt hàng</dt>
+            <dd>{{orderPayment?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</dd>
+            <dt>Phương thức giao hàng</dt>
+            <dd>{{orderPayment?.deliveryMethod}}</dd>
+            <dt>Dự kiến ngày giao hàng</dt>
+            <dd>{{orderPayment?.estimatedDelivery | date:"dd/MM/yyyy"}}</dd>
+            <dt>Ghi chú</dt>
+            <dd>{{orderPayment?.note}}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Khách hàng -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title"><span class="material-icons">person</span>Khách hàng &amp; giao hàng</h2>
+        </div>
+        <div class="app-card-body">
+          <dl class="info-list">
+            <dt>Tài khoản đặt hàng</dt>
+            <dd>{{userOrder?.username}}</dd>
+            <dt>Họ tên người đặt hàng</dt>
+            <dd>{{userOrder?.fullName}}</dd>
+            <dt>Địa chỉ giao hàng</dt>
+            <dd>
+              <span>{{addressInUse?.province}}, </span>
+              <span>{{addressInUse?.district}}, </span>
+              <span>{{addressInUse?.ward}}, </span>
+              <span>{{addressInUse?.address}}</span>
+            </dd>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Sản phẩm -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title"><span class="material-icons">shopping_bag</span>Sản phẩm</h2>
+        </div>
+        <div class="app-table-wrap">
+          <table class="app-table">
+            <thead>
+            <tr>
+              <th>Sản phẩm</th>
+              <th class="text-end">Đơn giá (VNĐ)</th>
+              <th class="text-center">Số lượng</th>
+              <th class="text-end">Tổng số tiền (VNĐ)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let pr of orderProductDetailDTOS index as i">
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <img class="thumb" alt="{{pr?.productName}}" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
+                  <span class="link-app" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</span>
+                </div>
+              </td>
+              <td class="text-end">{{pr?.price | priceFormat}}</td>
+              <td class="text-center">{{pr?.totalQuantity}}</td>
+              <td class="text-end"><span class="price-text">{{pr?.totalPrice | priceFormat}}</span></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lịch sử trạng thái -->
+    <div class="col-lg-4">
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title"><span class="material-icons">history</span>Lịch sử đơn hàng</h2>
+        </div>
+        <div class="app-card-body">
+          <ul class="timeline">
+            <li *ngFor="let paymentHistory of orderPaymentHistories index as i">
+              <div class="small text-muted-app mb-1">{{paymentHistory?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</div>
+              <span class="app-badge app-badge-warning" *ngIf="'ORDER_SUCCESSFUL' == paymentHistory?.status">Đặt hàng thành công</span>
+              <span class="app-badge app-badge-info" *ngIf="'ORDER_CONFIRM' == paymentHistory?.status">Đang giao hàng</span>
+              <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == paymentHistory?.status">Đơn hàng hủy bỏ</span>
+              <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == paymentHistory?.status">Đơn hàng trả về</span>
+              <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == paymentHistory?.status">Đã giao hàng</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

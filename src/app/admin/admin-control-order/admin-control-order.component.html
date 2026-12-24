@@ -1,0 +1,68 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Quản lý đơn hàng</h1>
+        <p class="page-subtitle">Theo dõi và quản lý tất cả đơn hàng trong hệ thống</p>
+      </div>
+    </div>
+    <span class="app-badge app-badge-primary count-badge-lg">
+      <span class="material-icons">receipt_long</span>{{orderPayments?.length || 0}} đơn hàng
+    </span>
+  </div>
+
+  <div class="app-card">
+    <div class="app-card-header">
+      <div>
+        <h2 class="app-card-title"><span class="material-icons">receipt_long</span>Danh sách đơn hàng</h2>
+        <p class="page-subtitle">Thông tin chi tiết các đơn hàng đã được tạo</p>
+      </div>
+    </div>
+
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+        <tr>
+          <th scope="col">Mã đơn hàng</th>
+          <th scope="col">Ngày tạo đơn</th>
+          <th scope="col">Tổng tiền (VNĐ)</th>
+          <th scope="col">Dự kiến giao hàng</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Hoạt động</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let pay of orderPayments; index as i">
+          <td class="fw-semibold order-id">{{pay?.idShoppingCart}}</td>
+          <td class="text-muted-app">{{pay?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</td>
+          <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>
+          <td class="text-muted-app">{{pay?.estimatedDelivery | date:"dd/MM/yyyy"}}</td>
+          <td>
+            <span *ngIf="pay?.orderPaymentStatus == 'ORDER_SUCCESSFUL'" class="app-badge app-badge-info">Đặt hàng thành công</span>
+            <span *ngIf="pay?.orderPaymentStatus == 'ORDER_CONFIRM'" class="app-badge app-badge-warning">Đang giao hàng</span>
+            <span *ngIf="pay?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL'" class="app-badge app-badge-success">Đã giao hàng</span>
+          </td>
+          <td>
+            <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="btn btn-sm btn-outline-primary">
+              Xem chi tiết<span class="material-icons">arrow_forward</span>
+            </a>
+          </td>
+        </tr>
+
+        <tr *ngIf="!orderPayments || orderPayments.length == 0">
+          <td colspan="6" class="empty-state">
+            <span class="material-icons">receipt_long</span>
+            <p class="mb-0">Chưa có đơn hàng nào.</p>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>

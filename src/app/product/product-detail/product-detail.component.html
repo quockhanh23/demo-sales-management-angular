@@ -1,0 +1,196 @@
+<app-header></app-header>
+
+<main class="page" *ngIf="!isLoading">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Chi tiết sản phẩm</h1>
+        <p class="page-subtitle">Thông tin, đánh giá và bình luận về sản phẩm</p>
+      </div>
+    </div>
+
+    <a class="icon-btn" *ngIf="!isAdmin" [routerLink]="['/orderList']" title="Giỏ hàng">
+      <span class="material-icons">shopping_cart</span>
+      <span class="count-badge" *ngIf="countProductOfUser > 0">{{countProductOfUser}}</span>
+    </a>
+    <button type="button" class="btn btn-outline-primary" *ngIf="isAdmin && !checkUpdateProduct"
+            (click)="openUpdateForm()">
+      <span class="material-icons">edit</span>Chỉnh sửa
+    </button>
+    <button type="button" class="btn btn-light" *ngIf="isAdmin && checkUpdateProduct"
+            (click)="closeUpdateForm()">
+      <span class="material-icons">close</span>Hủy chỉnh sửa
+    </button>
+  </div>
+
+  <section class="app-card app-card-body animate-bottom">
+    <div class="row g-4">
+      <div class="col-md-5">
+        <img class="detail-img" [src]="product?.imageUrl | imageUrl" appImgFallback alt="Lỗi ảnh">
+
+        <div class="rating-box">
+          <span class="form-label mb-0">Đánh giá của bạn</span>
+          <div class="rating" *ngIf="!check">
+            <input type="radio" name="rating" value="5" id="5" (click)="getStarValue(5)"><label for="5">☆</label>
+            <input type="radio" name="rating" value="4" id="4" (click)="getStarValue(4)"><label for="4">☆</label>
+            <input type="radio" name="rating" value="3" id="3" (click)="getStarValue(3)"><label for="3">☆</label>
+            <input type="radio" name="rating" value="2" id="2" (click)="getStarValue(2)"><label for="2">☆</label>
+            <input type="radio" name="rating" value="1" id="1" (click)="getStarValue(1)"><label for="1">☆</label>
+          </div>
+          <div class="rating rating-readonly" *ngIf="check">
+            <input type="radio" name="rating" value="5" disabled [checked]="rating === '5' || selected === 5"><label for="5">☆</label>
+            <input type="radio" name="rating" value="4" disabled [checked]="rating === '4' || selected === 4"><label for="4">☆</label>
+            <input type="radio" name="rating" value="3" disabled [checked]="rating === '3' || selected === 3"><label for="3">☆</label>
+            <input type="radio" name="rating" value="2" disabled [checked]="rating === '2' || selected === 2"><label for="2">☆</label>
+            <input type="radio" name="rating" value="1" disabled [checked]="rating === '1' || selected === 1"><label for="1">☆</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thông tin sản phẩm -->
+      <div class="col-md-7" *ngIf="!checkUpdateProduct">
+        <h2 class="product-name">{{product?.productName}}</h2>
+        <div class="price-text price-lg mb-3">{{product?.price | priceFormat}} VNĐ</div>
+
+        <dl class="info-list mb-4">
+          <dt>Số lượng</dt>
+          <dd>{{product?.quantity}} sản phẩm</dd>
+          <dt>Mô tả</dt>
+          <dd class="text-break">{{product?.description}}</dd>
+        </dl>
+
+        <div class="mb-4" *ngIf="idUser != null">
+          <button type="button" class="btn btn-primary" *ngIf="product?.outOfStock == false"
+                  (click)="addToCart()">
+            <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ hàng
+          </button>
+        </div>
+
+        <div class="stars-summary">
+          <h3 class="section-title">Đánh giá</h3>
+          <div class="star-row">
+            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3,4,5]">star</span></span>
+            <span class="text-muted-app">{{stars5}} đánh giá</span>
+          </div>
+          <div class="star-row">
+            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3,4]">star</span></span>
+            <span class="text-muted-app">{{stars4}} đánh giá</span>
+          </div>
+          <div class="star-row">
+            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3]">star</span></span>
+            <span class="text-muted-app">{{stars3}} đánh giá</span>
+          </div>
+          <div class="star-row">
+            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2]">star</span></span>
+            <span class="text-muted-app">{{stars2}} đánh giá</span>
+          </div>
+          <div class="star-row">
+            <span class="stars"><span class="material-icons">star</span></span>
+            <span class="text-muted-app">{{stars1}} đánh giá</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form chỉnh sửa (admin) -->
+      <div class="col-md-7" *ngIf="checkUpdateProduct">
+        <h3 class="section-title">Chỉnh sửa sản phẩm</h3>
+        <form [formGroup]="productForm" (ngSubmit)="updateProduct()">
+          <div *ngIf="checkFile" class="alert alert-danger" role="alert">
+            Bạn cần phải chọn ảnh để upload trước
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="productName">Tên sản phẩm</label>
+            <input type="text" id="productName" formControlName="productName" class="form-control"
+                   placeholder="Tên sản phẩm">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="description">Mô tả</label>
+            <input type="text" id="description" formControlName="description" class="form-control"
+                   placeholder="Mô tả sản phẩm">
+          </div>
+          <div class="row">
+            <div class="col-sm-6 mb-3">
+              <label class="form-label" for="price">Giá</label>
+              <div class="input-suffix-wrap">
+                <input id="price" type="number" formControlName="price" class="form-control"
+                       placeholder="Giá sản phẩm">
+                <span class="input-suffix">VNĐ</span>
+              </div>
+            </div>
+            <div class="col-sm-6 mb-3">
+              <label class="form-label" for="quantity">Số lượng</label>
+              <input id="quantity" type="number" formControlName="quantity" class="form-control"
+                     placeholder="Số lượng">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end mt-2">
+            <button *ngIf="checkUploadImage" type="submit" class="btn btn-primary">
+              <span class="material-icons">save</span>Cập nhật sản phẩm
+            </button>
+            <button *ngIf="!checkUploadImage" type="submit" disabled class="btn btn-primary">
+              <span class="material-icons">save</span>Cập nhật sản phẩm
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bình luận -->
+  <section class="app-card">
+    <div class="app-card-header">
+      <h2 class="app-card-title">
+        <span class="material-icons">forum</span>Bình luận
+      </h2>
+      <span class="app-badge app-badge-primary">{{comments?.length || 0}}</span>
+    </div>
+    <div class="app-card-body">
+      <form [formGroup]="commentForm" (ngSubmit)="createComment()" class="mb-4">
+        <textarea formControlName="content" class="form-control" id="w3review" name="w3review" rows="4"
+                  placeholder="Viết bình luận của bạn..."></textarea>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+          <span class="form-hint mt-0">Tối đa 500 ký tự.</span>
+          <button [disabled]="!commentForm.valid" *ngIf="idUser != null" type="submit" class="btn btn-primary">
+            <span class="material-icons">send</span>Gửi bình luận
+          </button>
+        </div>
+      </form>
+
+      <h3 class="section-title">Tất cả bình luận</h3>
+
+      <div class="comment" *ngFor="let pr of comments index as i">
+        <div class="comment-avatar">
+          <span class="material-icons">person</span>
+        </div>
+        <div class="comment-body">
+          <div class="comment-head">
+            <strong *ngIf="idUser != pr?.user?.id">{{pr?.user?.username}}</strong>
+            <strong *ngIf="idUser == pr?.user?.id">Bạn</strong>
+            <span class="comment-date">{{pr?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</span>
+          </div>
+          <p class="comment-content">{{pr?.content}}</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger comment-delete"
+                *ngIf="idUser == pr?.user?.id" (click)="deleteComment(pr?.id)" title="Xóa bình luận">
+          <span class="material-icons">delete</span>
+        </button>
+      </div>
+
+      <div class="empty-state py-4" *ngIf="!comments || comments.length === 0">
+        <span class="material-icons">chat_bubble_outline</span>
+        <p class="mb-0">Chưa có bình luận nào</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div *ngIf="isLoading" class="loader-wrap">
+  <div id="loader"></div>
+</div>
+
+

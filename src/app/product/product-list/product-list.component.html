@@ -1,0 +1,84 @@
+<app-header></app-header>
+
+<main class="page" *ngIf="!isLoading">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Danh sách sản phẩm</h1>
+      <p class="page-subtitle">Tổng số {{productDTOPage?.page?.totalElements || 0}} sản phẩm</p>
+    </div>
+    <a class="icon-btn" [routerLink]="['/orderList']" title="Giỏ hàng">
+      <span class="material-icons">shopping_cart</span>
+      <span class="count-badge" *ngIf="countProductOfUser > 0">{{countProductOfUser}}</span>
+    </a>
+  </div>
+
+  <form class="app-card app-card-body toolbar" [formGroup]="searchForm" (ngSubmit)="search()">
+    <div class="input-icon flex-grow-1">
+      <span class="material-icons">search</span>
+      <input formControlName="productName" class="form-control" type="search"
+             placeholder="Tìm kiếm theo tên sản phẩm..." aria-label="Search">
+    </div>
+    <select id="stock" formControlName="stock" class="form-select stock-select" (change)="search()">
+      <option value="1">Còn hàng</option>
+      <option value="0">Hết hàng</option>
+    </select>
+    <button type="submit" class="btn btn-primary">
+      <span class="material-icons">search</span>Tìm kiếm
+    </button>
+  </form>
+
+  <div class="product-grid animate-bottom" *ngIf="products && products.length > 0">
+    <div class="product-card" *ngFor="let pr of products">
+      <img class="product-card-img" [routerLink]="['/detailProduct', pr?.id]"
+           [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback alt="{{pr?.productName}}">
+      <div class="product-card-body">
+        <p class="product-card-name" [routerLink]="['/detailProduct', pr?.id]">{{pr?.productName}}</p>
+        <div class="price-text">{{pr?.price | priceFormat}} VNĐ</div>
+        <div class="d-flex align-items-center justify-content-between">
+          <span class="product-card-meta">Còn {{pr?.quantity}} sản phẩm</span>
+          <span class="app-badge app-badge-danger" *ngIf="pr?.outOfStock == true">Hết hàng</span>
+        </div>
+        <div class="product-card-actions">
+          <button class="btn btn-primary" *ngIf="idUser == null" [routerLink]="['/login']">
+            <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
+          </button>
+          <button class="btn btn-primary" *ngIf="idUser != null && pr?.outOfStock == false"
+                  (click)="addToCart(pr)">
+            <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
+          </button>
+          <button class="btn btn-light" disabled *ngIf="idUser != null && pr?.outOfStock == true">
+            <span class="material-icons">remove_shopping_cart</span>Tạm hết hàng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-card empty-state" *ngIf="countAllProduct == 0">
+    <img src="assets/image/empty.png" alt="Không có sản phẩm">
+    <h5>Không có sản phẩm</h5>
+    <p class="mb-0">Thử tìm với từ khóa hoặc bộ lọc khác.</p>
+  </div>
+
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4">
+    <span class="text-muted-app">Trang {{currentPageAddOne}} / {{totalPages || 1}}</span>
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="!hasPreviousPage">
+        <a class="page-link" (click)="previousPage()" aria-label="Trang trước">
+          <span class="material-icons">chevron_left</span>
+        </a>
+      </li>
+      <li class="page-item active"><a class="page-link">{{currentPageAddOne}}</a></li>
+      <li class="page-item" [class.disabled]="!hasNextPage">
+        <a class="page-link" (click)="nextPage()" aria-label="Trang sau">
+          <span class="material-icons">chevron_right</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</main>
+
+<div *ngIf="isLoading" class="loader-wrap">
+  <div id="loader"></div>
+</div>
+

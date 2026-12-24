@@ -1,0 +1,132 @@
+<app-header></app-header>
+
+<main class="page" *ngIf="!isLoading">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Giỏ hàng</h1>
+        <p class="page-subtitle">Kiểm tra sản phẩm trước khi đặt hàng</p>
+      </div>
+    </div>
+    <a class="icon-btn" [routerLink]="['/orderList']" title="Giỏ hàng">
+      <span class="material-icons">shopping_cart</span>
+      <span class="count-badge">{{count}}</span>
+    </a>
+  </div>
+
+  <div class="row g-4 animate-bottom">
+    <div class="col-lg-8">
+      <!-- Danh sách sản phẩm -->
+      <div class="app-card" *ngIf="count != 0">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">shopping_bag</span>Sản phẩm trong giỏ
+          </h2>
+          <span class="app-badge app-badge-primary">{{count}} sản phẩm</span>
+        </div>
+
+        <div class="cart-item" *ngFor="let pr of orderProductDetailDTOS; index as i">
+          <img class="thumb" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback [alt]="pr?.productName">
+
+          <div class="cart-item-info">
+            <p class="cart-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
+            <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
+            <div class="text-muted-app small">Số lượng sản phẩm đang có: {{pr?.quantity}}</div>
+            <div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert"
+                 *ngIf="this.errorObject?.idProduct == pr?.idProduct && this.errorObject != null">
+              {{this.errorObject.messageError}}
+            </div>
+          </div>
+
+          <div class="qty-control" aria-label="Số lượng">
+            <button type="button" class="qty-btn" (click)="decreaseProduct(pr?.idProduct)" title="Giảm">
+              <span class="material-icons">remove</span>
+            </button>
+            <span class="qty-value">{{pr?.totalQuantity}}</span>
+            <button type="button" class="qty-btn" (click)="increaseProduct(pr?.idProduct)" title="Tăng">
+              <span class="material-icons">add</span>
+            </button>
+          </div>
+
+          <div class="cart-item-total">
+            <span class="text-muted-app small">Tổng tiền</span>
+            <span class="price-text">{{pr?.totalPrice | priceFormat}} VNĐ</span>
+          </div>
+
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeFromCart(pr?.idProduct)" title="Xóa">
+            <span class="material-icons">delete_outline</span>Xóa
+          </button>
+        </div>
+      </div>
+
+      <!-- Giỏ hàng trống -->
+      <div class="app-card empty-state" *ngIf="count == 0">
+        <img src="assets/image/empty.png" alt="Giỏ hàng trống">
+        <h5>Giỏ hàng của bạn đang trống</h5>
+        <p>Hãy khám phá các sản phẩm và thêm vào giỏ hàng nhé!</p>
+        <a class="btn btn-primary" [routerLink]="['/']">
+          <span class="material-icons">storefront</span>Tiếp tục mua sắm
+        </a>
+      </div>
+    </div>
+
+    <!-- Tóm tắt -->
+    <div class="col-lg-4">
+      <div class="app-card summary-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">receipt_long</span>Tóm tắt
+          </h2>
+        </div>
+        <div class="app-card-body">
+          <div class="d-flex justify-content-between mb-3">
+            <span class="text-muted-app">Tổng số sản phẩm</span>
+            <strong>{{count}} sản phẩm</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-4">
+            <span class="text-muted-app">Phí vận chuyển</span>
+            <strong class="text-success">Miễn phí</strong>
+          </div>
+
+          <button *ngIf="count != 0" [routerLink]="['/checkout', idOrderProduct]" type="button"
+                  class="btn btn-primary w-100">
+            <span class="material-icons">shopping_cart_checkout</span>Đặt hàng ngay
+          </button>
+          <button *ngIf="count == 0" disabled type="button" class="btn btn-light w-100">
+            <span class="material-icons">shopping_cart_checkout</span>Đặt hàng ngay
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div *ngIf="isLoading" class="loader-wrap">
+  <div id="loader"></div>
+</div>
+
+<!-- Modal chưa đăng nhập -->
+<input type="checkbox" id="control-modal" [checked]="showLoginModal"/>
+
+<label for="control-modal" class="d-none"></label>
+
+<div class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span class="material-icons text-warning">lock</span>
+      <h4>Bạn chưa đăng nhập !!</h4>
+      <label [routerLink]="['/login']" for="control-modal" class="modal-close">
+        <span class="material-icons">close</span>
+      </label>
+    </div>
+    <div class="modal-body">
+      <p class="mb-3 text-muted-app">Vui lòng đăng nhập để xem giỏ hàng của bạn.</p>
+      <a class="btn btn-primary w-100" [routerLink]="['/login']">
+        <span class="material-icons">login</span>Nhấn vào đây để quay về trang đăng nhập
+      </a>
+    </div>
+  </div>
+</div>

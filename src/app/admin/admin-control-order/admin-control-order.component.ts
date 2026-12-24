@@ -1,0 +1,31 @@
+import {Component, OnInit} from '@angular/core';
+import {OrderPayment} from "../../models/order-payment";
+import {OrderPaymentService} from "../../services/order-payment.service";
+import {environment} from "../../../environments/environment";
+
+@Component({
+  selector: 'app-admin-control-order',
+  templateUrl: './admin-control-order.component.html',
+  styleUrls: ['./admin-control-order.component.css']
+})
+export class AdminControlOrderComponent implements OnInit {
+
+  orderPayments?: OrderPayment[]
+  idUser: any
+  constructor(private orderPaymentService: OrderPaymentService,) {
+    this.idUser = localStorage.getItem("id")
+    environment.previousUrl = window.location.pathname;
+  }
+
+  ngOnInit(): void {
+    if (this.idUser == null || this.idUser == "") return
+    this.getAllOrderPayment('ORDER_SUCCESSFUL');
+  }
+
+  getAllOrderPayment(status: string) {
+    this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus
+    (status).subscribe(result => {
+      this.orderPayments = result;
+    })
+  }
+}

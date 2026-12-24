@@ -1,0 +1,145 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/orderList']" title="Quay lại giỏ hàng">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Đặt hàng</h1>
+        <p class="page-subtitle">Kiểm tra thông tin và xác nhận đơn hàng của bạn</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 animate-bottom">
+    <div class="col-lg-8">
+      <!-- Địa chỉ giao hàng -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">location_on</span>Địa chỉ giao hàng
+          </h2>
+        </div>
+        <div class="app-card-body">
+          <ng-container *ngIf="addressInUse != null">
+            <p class="fw-semibold mb-1">{{addressInUse.address}}</p>
+            <p class="text-muted-app mb-0">
+              {{addressInUse.province}}, {{addressInUse.district}}, {{addressInUse.ward}}
+            </p>
+          </ng-container>
+          <div *ngIf="addressInUse == null" class="alert alert-danger mb-0" role="alert">
+            Bạn phải thêm địa chỉ giao hàng.
+            <span class="link-app" [routerLink]="['/detailUser']">Nhấn vào đây để đến trang cá nhân</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sản phẩm -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">shopping_bag</span>Sản phẩm đã chọn
+          </h2>
+        </div>
+        <div class="checkout-item" *ngFor="let pr of orderProductDetailDTOS; index as i">
+          <img class="thumb" alt="Lỗi ảnh" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
+          <div class="checkout-item-info">
+            <p class="checkout-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
+            <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
+            <div class="text-muted-app small">Số lượng đã đặt: {{pr?.totalQuantity}}</div>
+          </div>
+          <div class="checkout-item-total">
+            <span class="text-muted-app small">Tổng tiền sản phẩm</span>
+            <span class="price-text">{{pr?.totalPrice | priceFormat}} VNĐ</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeFromCart(pr?.idProduct)" title="Xóa">
+            <span class="material-icons">delete_outline</span>Xóa
+          </button>
+        </div>
+      </div>
+
+      <!-- Ghi chú -->
+      <div class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">edit_note</span>Ghi chú
+          </h2>
+        </div>
+        <div class="app-card-body">
+          <label for="note" class="form-label">Ghi chú đơn hàng</label>
+          <textarea id="note" [formControl]="noteControl" class="form-control" rows="3" maxlength="500"
+                    placeholder="Viết ghi chú..."></textarea>
+          <div class="form-hint">Tối đa 500 kí tự.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thông tin đơn hàng -->
+    <div class="col-lg-4">
+      <div class="app-card summary-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">receipt_long</span>Thông tin đơn hàng
+          </h2>
+        </div>
+        <div class="app-card-body">
+          <div class="summary-row">
+            <span class="text-muted-app">Mã đơn hàng</span>
+            <strong class="text-break text-end">{{shoppingCartDTO?.idOrderProduct}}</strong>
+          </div>
+          <div class="summary-row">
+            <span class="text-muted-app">Phí vận chuyển</span>
+            <strong class="text-success">Miễn phí</strong>
+          </div>
+          <div class="summary-row">
+            <span class="text-muted-app">Hình thức giao hàng</span>
+            <strong class="text-end">COD - Thanh toán khi nhận hàng</strong>
+          </div>
+          <hr>
+          <div class="summary-row align-items-center">
+            <span class="fw-semibold">Tổng số tiền đơn hàng</span>
+            <span class="price-text price-lg">{{shoppingCartDTO?.totalPrice | priceFormat}} VNĐ</span>
+          </div>
+
+          <div *ngIf="messageError != null" class="alert alert-danger mt-3 mb-0" role="alert">
+            {{messageError}}
+          </div>
+
+          <button type="button" class="btn btn-primary w-100 mt-3"
+                  *ngIf="count != 0 && addressInUse != null"
+                  (click)="updateStatus()"
+                  [disabled]="isSubmitting"
+                  [style.opacity]="isSubmitting ? 0.6 : 1">
+            <span class="material-icons">shopping_cart_checkout</span>Đặt hàng
+          </button>
+
+          <button type="button" class="btn btn-light w-100 mt-3" *ngIf="count == 0" disabled>
+            <span class="material-icons">shopping_cart_checkout</span>Đặt hàng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal đặt hàng thành công -->
+<input type="checkbox" id="control-modal" [checked]="orderSuccess"/>
+<div class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span class="material-icons success-icon">task_alt</span>
+      <h4>Đặt hàng thành công</h4>
+      <label [routerLink]="['/']" for="control-modal" class="modal-close">
+        <span class="material-icons">close</span>
+      </label>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted-app mb-3">Bạn đã đặt hàng thành công</p>
+      <a class="btn btn-primary w-100" [routerLink]="['/']">
+        <span class="material-icons">storefront</span>Nhấn vào đây để quay về trang sản phẩm
+      </a>
+    </div>
+  </div>
+</div>

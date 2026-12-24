@@ -1,0 +1,114 @@
+<app-header></app-header>
+
+<div class="auth-wrapper">
+  <div class="auth-card auth-card-wide">
+
+    <button type="button" class="btn-back mb-2" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+      <span class="material-icons">arrow_back</span>
+    </button>
+
+    <div class="auth-icon">
+      <span class="material-icons">person_add</span>
+    </div>
+    <h1 class="auth-title">Tạo tài khoản mới</h1>
+    <p class="auth-subtitle">Vui lòng điền đầy đủ thông tin bên dưới</p>
+
+    <form [formGroup]="userForm" (ngSubmit)="register()">
+
+      <div class="alert alert-danger" role="alert" *ngIf="messageErrorRegister != null">
+        {{ messageErrorRegister }}
+      </div>
+
+      <h2 class="section-title">
+        <span class="material-icons">account_circle</span>
+        Thông tin tài khoản
+      </h2>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="username" class="form-label">Tên đăng nhập <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">person</span>
+            <input id="username" type="text" formControlName="username" class="form-control"
+                   placeholder="Nhập tên đăng nhập" maxlength="50" autocomplete="username">
+          </div>
+          <div class="form-hint">Tối đa 50 ký tự</div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="fullName" class="form-label">Họ và tên <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">badge</span>
+            <input id="fullName" type="text" formControlName="fullName" class="form-control"
+                   placeholder="Nhập họ tên đầy đủ" maxlength="100" autocomplete="name">
+          </div>
+          <div class="form-hint">Tối đa 100 ký tự</div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="password" class="form-label">Mật khẩu <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">lock</span>
+            <input id="password" type="password" formControlName="password" class="form-control"
+                   placeholder="Nhập mật khẩu" autocomplete="new-password">
+          </div>
+          <div class="form-hint">Từ 6 đến 32 ký tự</div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="confirmPassword" class="form-label">Xác nhận mật khẩu <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">lock_outline</span>
+            <input id="confirmPassword" type="password" formControlName="confirmPassword" class="form-control"
+                   placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+          </div>
+          <div class="form-hint">Từ 6 đến 32 ký tự</div>
+        </div>
+      </div>
+
+      <h2 class="section-title mt-4">
+        <span class="material-icons">contact_phone</span>
+        Thông tin liên hệ
+      </h2>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="phone" class="form-label">Số điện thoại <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">phone</span>
+            <input id="phone" type="text" formControlName="phone" class="form-control"
+                   placeholder="Nhập số điện thoại" maxlength="10" autocomplete="tel">
+          </div>
+          <div class="form-hint">10 ký tự</div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="pin" class="form-label">Mã PIN <span class="required">*</span></label>
+          <div class="input-icon">
+            <span class="material-icons">pin</span>
+            <input id="pin" type="text" formControlName="pin" class="form-control"
+                   placeholder="Nhập mã PIN" maxlength="8">
+          </div>
+          <div class="form-hint">8 ký tự</div>
+        </div>
+      </div>
+
+      <div class="form-check mt-4 mb-4">
+        <input id="notification" type="checkbox" class="form-check-input">
+        <label for="notification" class="form-check-label">Cho phép gửi thông báo</label>
+      </div>
+
+      <button [disabled]="!userForm.valid" class="btn btn-primary w-100" type="submit">
+        <span class="material-icons">person_add</span>
+        Đăng ký tài khoản
+      </button>
+
+      <div class="auth-footer">
+        Đã có tài khoản?
+        <a class="link-app" [routerLink]="['/login']">Đăng nhập ngay</a>
+      </div>
+
+    </form>
+
+  </div>
+</div>

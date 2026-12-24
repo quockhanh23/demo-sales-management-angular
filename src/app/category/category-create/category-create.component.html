@@ -1,0 +1,83 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Loại sản phẩm</h1>
+        <p class="page-subtitle">Quản lý danh sách các loại sản phẩm của bạn</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 align-items-start animate-bottom">
+    <!-- Danh sách loại sản phẩm -->
+    <div class="col-lg-7">
+      <section class="app-card">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">category</span>Danh sách loại sản phẩm
+          </h2>
+          <span class="app-badge app-badge-primary">{{ categories?.length || 0 }} loại</span>
+        </div>
+
+        <div class="app-table-wrap">
+          <table class="app-table">
+            <thead>
+            <tr>
+              <th class="col-index">STT</th>
+              <th>Tên loại sản phẩm</th>
+              <th class="col-date">Ngày tạo</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let category of categories; index as i">
+              <td class="text-muted-app">{{ i + 1 }}</td>
+              <td class="fw-medium">{{ category?.content }}</td>
+              <td class="text-muted-app">{{ category?.createdAt | date:"dd/MM/yyyy HH:mm:ss" }}</td>
+            </tr>
+            <tr *ngIf="!categories || categories.length === 0">
+              <td colspan="3" class="empty-state">
+                <span class="material-icons">inventory_2</span>
+                <p class="mb-0">Chưa có loại sản phẩm nào</p>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Thêm loại sản phẩm -->
+    <div class="col-lg-5">
+      <form class="app-card" [formGroup]="categoryForm" (ngSubmit)="createCategory()">
+        <div class="app-card-header">
+          <h2 class="app-card-title">
+            <span class="material-icons">add_box</span>Thêm loại sản phẩm
+          </h2>
+        </div>
+
+        <div class="app-card-body">
+          <label class="form-label" for="categoryContent">Tên loại sản phẩm <span class="required">*</span></label>
+          <input id="categoryContent" type="text" formControlName="content" class="form-control"
+                 placeholder="Ví dụ: Điện thoại, Laptop..." maxlength="100">
+          <div class="d-flex justify-content-between form-hint">
+            <span>Tối đa 100 ký tự</span>
+            <span>{{ categoryForm.get('content')?.value?.length || 0 }}/100</span>
+          </div>
+        </div>
+
+        <div class="app-card-footer">
+          <button [disabled]="!categoryForm.valid" class="btn btn-primary w-100" type="submit">
+            <span class="material-icons">add</span>Thêm loại sản phẩm
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="bottom-space" *ngIf="sizeOfList"></div>
+</main>

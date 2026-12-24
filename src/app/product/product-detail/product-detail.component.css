@@ -1,0 +1,147 @@
+.detail-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--app-radius);
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+
+.product-name {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+/* Chọn sao */
+.rating-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+}
+
+.rating {
+  display: flex;
+  flex-direction: row-reverse;
+}
+
+.rating > input {
+  display: none;
+}
+
+.rating > label {
+  position: relative;
+  width: 1em;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+
+.rating > label::before {
+  content: "\2605";
+  position: absolute;
+  opacity: 0;
+}
+
+.rating > label:hover::before,
+.rating > label:hover ~ label::before,
+.rating > input:checked ~ label::before {
+  opacity: 1;
+}
+
+.rating:hover > input:checked ~ label::before {
+  opacity: .4;
+}
+
+.rating-readonly > label {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Thống kê sao */
+.star-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.stars {
+  display: inline-flex;
+  width: 100px;
+  color: var(--app-accent);
+}
+
+.stars .material-icons {
+  font-size: 18px;
+}
+
+/* Bình luận */
+.comment {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--app-border);
+}
+
+.comment-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.comment-avatar .material-icons {
+  font-size: 20px;
+}
+
+.comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.comment-date {
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.comment-content {
+  margin: 4px 0 0;
+  color: var(--app-text);
+  word-wrap: break-word;
+  white-space: pre-line;
+}
+
+.comment-delete {
+  align-self: flex-start;
+  padding: 4px 6px;
+}
+
+.comment-delete .material-icons {
+  margin: 0;
+}

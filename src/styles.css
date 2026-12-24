@@ -1,0 +1,1002 @@
+@import "~bootstrap/dist/css/bootstrap.css";
+
+/* =====================================================================
+   DESIGN SYSTEM — Cửa hàng đồ chơi
+   Mọi trang dùng chung các biến + class dưới đây để giao diện đồng nhất.
+   Ưu tiên dùng class Bootstrap (btn, form-control, form-select, row/col,
+   d-flex, gap-*, mb-*...) — đã được "theme" lại ở đây.
+   ===================================================================== */
+
+:root {
+  --app-primary: #1f5f8b;
+  --app-primary-hover: #174a6d;
+  --app-primary-soft: #e6f0f7;
+  --app-accent: #f59e0b;
+  --app-danger: #dc2626;
+  --app-danger-soft: #fdecec;
+  --app-success: #16a34a;
+  --app-success-soft: #e8f6ee;
+  --app-warning: #d97706;
+  --app-warning-soft: #fef4e2;
+  --app-info: #0284c7;
+  --app-info-soft: #e5f4fb;
+
+  --app-bg: #f4f6f9;
+  --app-surface: #ffffff;
+  --app-text: #1f2937;
+  --app-muted: #6b7280;
+  --app-border: #e5e7eb;
+
+  --app-radius: 12px;
+  --app-radius-sm: 8px;
+  --app-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .04);
+  --app-shadow-lg: 0 10px 30px rgba(16, 24, 40, .10);
+  --app-font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Theme lại Bootstrap */
+  --bs-primary: var(--app-primary);
+  --bs-primary-rgb: 31, 95, 139;
+  --bs-body-font-family: var(--app-font);
+  --bs-body-color: var(--app-text);
+  --bs-body-bg: var(--app-bg);
+  --bs-border-color: var(--app-border);
+  --bs-border-radius: var(--app-radius-sm);
+  --bs-link-color: var(--app-primary);
+  --bs-link-color-rgb: 31, 95, 139;
+  --bs-link-hover-color: var(--app-primary-hover);
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--app-font);
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Trang đang hiển thị (Angular luôn chèn nó ngay sau <router-outlet>) chiếm hết chiều cao
+   còn lại để footer luôn nằm sát đáy, kể cả khi nội dung ít.
+   Chỉ nhắm đúng phần tử này: nếu dùng kiểu ":not(app-footer)" thì các phần tử khác
+   như <app-toast> cũng giãn ra, chia mất khoảng trống và đẩy footer lên giữa màn hình. */
+app-root > router-outlet + * {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+app-root > app-footer {
+  flex-shrink: 0;
+}
+
+/* Sticky phải đặt trên thẻ host <app-header> (cha của nó cao bằng cả trang),
+   đặt trên <header> bên trong sẽ không có tác dụng */
+app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1040;
+  flex-shrink: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+a {
+  text-decoration: none;
+}
+
+/* ---------- Bootstrap overrides ---------- */
+.btn {
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: var(--app-radius-sm);
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-padding-y: .5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .05s;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn .material-icons {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.btn-sm .material-icons {
+  font-size: 17px;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--app-primary);
+  --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-bg: var(--app-primary-hover);
+  --bs-btn-hover-border-color: var(--app-primary-hover);
+  --bs-btn-active-bg: var(--app-primary-hover);
+  --bs-btn-active-border-color: var(--app-primary-hover);
+  --bs-btn-disabled-bg: #9db3c4;
+  --bs-btn-disabled-border-color: #9db3c4;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--app-primary);
+  --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-bg: var(--app-primary);
+  --bs-btn-hover-border-color: var(--app-primary);
+  --bs-btn-active-bg: var(--app-primary);
+  --bs-btn-active-border-color: var(--app-primary);
+}
+
+.btn-light {
+  --bs-btn-bg: var(--app-surface);
+  --bs-btn-border-color: var(--app-border);
+  --bs-btn-hover-bg: #f3f4f6;
+  --bs-btn-hover-border-color: #d1d5db;
+}
+
+.form-control, .form-select {
+  border-radius: var(--app-radius-sm);
+  border-color: #d1d5db;
+  padding: .55rem .8rem;
+  font-size: 15px;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 3px rgba(31, 95, 139, .15);
+}
+
+.form-label {
+  font-weight: 500;
+  font-size: 14px;
+  margin-bottom: .35rem;
+  color: #374151;
+}
+
+.required {
+  color: var(--app-danger);
+}
+
+.form-hint {
+  font-size: 13px;
+  color: var(--app-muted);
+  margin-top: .25rem;
+}
+
+.form-error {
+  font-size: 13px;
+  color: var(--app-danger);
+  margin-top: .25rem;
+}
+
+.alert {
+  border-radius: var(--app-radius-sm);
+  font-size: 14px;
+}
+
+.pagination {
+  --bs-pagination-color: var(--app-primary);
+  --bs-pagination-active-bg: var(--app-primary);
+  --bs-pagination-active-border-color: var(--app-primary);
+  --bs-pagination-border-radius: var(--app-radius-sm);
+  margin: 0;
+}
+
+.pagination .page-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  line-height: 1;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pagination .page-link .material-icons {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.pagination .page-item.active .page-link {
+  cursor: default;
+}
+
+/* ---------- Layout ---------- */
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  flex: 1;
+}
+
+.page-narrow {
+  max-width: 820px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.page-subtitle {
+  color: var(--app-muted);
+  font-size: 14px;
+  margin: 2px 0 0;
+}
+
+.btn-back {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-text);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color .15s;
+}
+
+.btn-back:hover {
+  background: #f3f4f6;
+}
+
+.btn-back .material-icons {
+  font-size: 22px;
+}
+
+/* ---------- Card ---------- */
+.app-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+}
+
+.app-card + .app-card {
+  margin-top: 20px;
+}
+
+.app-card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-card-title .material-icons {
+  color: var(--app-primary);
+  font-size: 22px;
+}
+
+.app-card-body {
+  padding: 20px;
+}
+
+.app-card-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--app-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ---------- Table ---------- */
+.app-table-wrap {
+  overflow-x: auto;
+}
+
+.app-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.app-table th {
+  background: #f9fafb;
+  color: var(--app-muted);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  white-space: nowrap;
+  text-align: left;
+}
+
+.app-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-border);
+  vertical-align: middle;
+}
+
+.app-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.app-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------- Badge ---------- */
+.app-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.app-badge-primary { background: var(--app-primary-soft); color: var(--app-primary); }
+.app-badge-success { background: var(--app-success-soft); color: var(--app-success); }
+.app-badge-warning { background: var(--app-warning-soft); color: var(--app-warning); }
+.app-badge-danger { background: var(--app-danger-soft); color: var(--app-danger); }
+.app-badge-info { background: var(--app-info-soft); color: var(--app-info); }
+
+/* ---------- Giá ---------- */
+.price-text, .priceColor {
+  color: var(--app-danger);
+  font-weight: 700;
+}
+
+.price-lg {
+  font-size: 26px;
+}
+
+/* ---------- Product card ---------- */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.product-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow .2s, transform .2s;
+}
+
+.product-card:hover {
+  box-shadow: var(--app-shadow-lg);
+  transform: translateY(-2px);
+}
+
+.product-card-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #f3f4f6;
+  cursor: pointer;
+  display: block;
+}
+
+.product-card-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.product-card-name {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+  min-height: 2.7em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--app-text);
+  margin: 0;
+}
+
+.product-card-name:hover {
+  color: var(--app-primary);
+}
+
+.product-card-meta {
+  font-size: 13px;
+  color: var(--app-muted);
+}
+
+.product-card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.product-card-actions .btn {
+  width: 100%;
+}
+
+/* Ảnh sản phẩm nhỏ trong danh sách / giỏ hàng */
+.thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--app-radius-sm);
+  object-fit: cover;
+  background: #f3f4f6;
+  border: 1px solid var(--app-border);
+  flex-shrink: 0;
+}
+
+/* ---------- Toolbar / filter bar ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.icon-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-text);
+  cursor: pointer;
+  transition: background-color .15s;
+}
+
+.icon-btn:hover {
+  background: #f3f4f6;
+}
+
+.count-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--app-danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--app-surface);
+}
+
+/* ---------- Auth (login / register / forgot) ---------- */
+.auth-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  box-shadow: var(--app-shadow-lg);
+  padding: 32px;
+}
+
+.auth-card-wide {
+  max-width: 620px;
+}
+
+.auth-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+
+.auth-icon .material-icons {
+  font-size: 30px;
+}
+
+.auth-title {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.auth-subtitle {
+  text-align: center;
+  color: var(--app-muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.auth-footer {
+  text-align: center;
+  font-size: 14px;
+  color: var(--app-muted);
+  margin-top: 20px;
+}
+
+.input-icon {
+  position: relative;
+}
+
+.input-icon > .material-icons {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 20px;
+  pointer-events: none;
+}
+
+.input-icon > .form-control {
+  padding-left: 40px;
+}
+
+.input-suffix-wrap {
+  position: relative;
+}
+
+.input-suffix-wrap > .form-control {
+  padding-right: 56px;
+}
+
+.input-suffix {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ---------- Side nav (trang cá nhân) ---------- */
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+}
+
+.side-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--app-radius-sm);
+  color: #374151;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.side-nav-item:hover {
+  background: #f3f4f6;
+}
+
+.side-nav-item.active {
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+.side-nav-item .material-icons {
+  font-size: 20px;
+}
+
+/* ---------- Danh sách thông tin (label : value) ---------- */
+.info-list {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  row-gap: 12px;
+  column-gap: 16px;
+  font-size: 14px;
+  margin: 0;
+}
+
+.info-list dt {
+  color: var(--app-muted);
+  font-weight: 500;
+}
+
+.info-list dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ---------- Timeline (lịch sử đơn hàng) ---------- */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 18px 26px;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--app-border);
+}
+
+.timeline li:last-child::before {
+  display: none;
+}
+
+.timeline li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--app-surface);
+  border: 3px solid var(--app-primary);
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--app-muted);
+}
+
+.empty-state img {
+  max-width: 260px;
+  width: 100%;
+  margin-bottom: 16px;
+  opacity: .9;
+}
+
+.empty-state .material-icons {
+  font-size: 56px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.empty-state h5 {
+  color: var(--app-text);
+  margin-bottom: 6px;
+}
+
+/* ---------- Tiện ích cũ (giữ tương thích) ---------- */
+.cursorTag {
+  cursor: pointer;
+}
+
+.hoverYellowColor {
+  transition: color .15s;
+}
+
+.hoverYellowColor:hover {
+  color: var(--app-accent) !important;
+}
+
+.text-muted-app {
+  color: var(--app-muted);
+}
+
+.link-app {
+  color: var(--app-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-app:hover {
+  color: var(--app-primary-hover);
+  text-decoration: underline;
+}
+
+/* ---------- Loader ---------- */
+.loader-wrap {
+  flex: 1;
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#loader {
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--app-primary-soft);
+  border-top-color: var(--app-primary);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-bottom {
+  animation: animatebottom .4s ease-out;
+}
+
+@keyframes animatebottom {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ---------- Dropdown (hover) ---------- */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: var(--app-surface);
+  min-width: 220px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  box-shadow: var(--app-shadow-lg);
+  padding: 6px;
+  z-index: 1050;
+}
+
+.dropdown-content a, .dropdown-content .dropdown-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: var(--app-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dropdown-content a .material-icons, .dropdown-content .dropdown-link .material-icons {
+  font-size: 19px;
+  color: var(--app-muted);
+}
+
+.dropdown-content a:hover, .dropdown-content .dropdown-link:hover {
+  background: #f3f4f6;
+}
+
+.dropdown:hover .dropdown-content,
+.dropdown:focus-within .dropdown-content {
+  display: block;
+}
+
+/* ---------- Modal (mở bằng checkbox #control-modal) ---------- */
+#control-modal {
+  display: none;
+}
+
+.modal {
+  position: fixed;
+  z-index: 1060;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(17, 24, 39, .55);
+  display: none;
+}
+
+#control-modal:checked ~ .modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade .25s forwards;
+  opacity: 0;
+}
+
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-content {
+  background: var(--app-surface);
+  width: 92%;
+  max-width: 460px;
+  border-radius: 16px;
+  border: none;
+  box-shadow: var(--app-shadow-lg);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--app-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.modal-header h4, .modal-header h5 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: var(--app-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 600;
+  margin: 0;
+}
+
+.modal-close:hover {
+  background: #e5e7eb;
+}
+
+.modal-body {
+  padding: 20px 24px 24px;
+}
+
+/* ---------- Snackbar ---------- */
+#snackbar {
+  visibility: hidden;
+  min-width: 260px;
+  background: #111827;
+  color: #fff;
+  border-left: 4px solid var(--app-success);
+  border-radius: var(--app-radius-sm);
+  padding: 14px 18px;
+  position: fixed;
+  z-index: 2000;
+  right: 24px;
+  top: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--app-shadow-lg);
+}
+
+#snackbar.show {
+  visibility: visible;
+  animation: fadein .3s, fadeout .3s 2.7s;
+}
+
+@keyframes fadein {
+  from {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes fadeout {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .page {
+    padding: 20px 14px 36px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .info-list {
+    grid-template-columns: 1fr;
+    row-gap: 4px;
+  }
+
+  .info-list dd {
+    margin-bottom: 10px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+}

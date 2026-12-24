@@ -1,0 +1,57 @@
+<app-header></app-header>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <button type="button" class="btn-back mb-2" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+      <span class="material-icons">arrow_back</span>
+    </button>
+
+    <div class="auth-icon">
+      <span class="material-icons">account_circle</span>
+    </div>
+    <h1 class="auth-title">Chào mừng trở lại!</h1>
+    <p class="auth-subtitle">Vui lòng đăng nhập vào tài khoản của bạn</p>
+
+    <form [formGroup]="userForm" (ngSubmit)="login()">
+
+      <div class="alert alert-danger" role="alert" *ngIf="messageErrorLogin != null">
+        {{ messageErrorLogin }}
+      </div>
+
+      <div class="mb-3">
+        <label for="username" class="form-label">Tên đăng nhập</label>
+        <div class="input-icon">
+          <span class="material-icons">person</span>
+          <input id="username" type="text" formControlName="username" class="form-control"
+                 placeholder="Nhập tên đăng nhập" autocomplete="username">
+        </div>
+      </div>
+
+      <div class="mb-2">
+        <label for="password" class="form-label">Mật khẩu</label>
+        <div class="input-icon">
+          <span class="material-icons">lock</span>
+          <input id="password" type="password" formControlName="password" class="form-control"
+                 placeholder="Nhập mật khẩu" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div class="text-end mb-3">
+        <a class="link-app small" [routerLink]="['/forgotPassword']">Quên mật khẩu?</a>
+      </div>
+
+      <button [disabled]="!userForm.valid" class="btn btn-primary w-100" type="submit">
+        <span class="material-icons">login</span>
+        Đăng nhập
+      </button>
+
+      <div class="auth-footer">
+        Chưa có tài khoản?
+        <a class="link-app" [routerLink]="['/register']">Đăng ký ngay</a>
+      </div>
+
+    </form>
+
+  </div>
+</div>

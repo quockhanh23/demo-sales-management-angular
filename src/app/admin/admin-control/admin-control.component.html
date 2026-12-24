@@ -1,0 +1,77 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Quản lý người dùng</h1>
+        <p class="page-subtitle">Quản lý danh sách tài khoản và trạng thái người dùng trong hệ thống</p>
+      </div>
+    </div>
+    <span class="app-badge app-badge-primary count-badge-lg">
+      <span class="material-icons">groups</span>{{userDTOS?.length || 0}} người dùng
+    </span>
+  </div>
+
+  <div class="app-card">
+    <div class="app-card-header">
+      <div>
+        <h2 class="app-card-title"><span class="material-icons">manage_accounts</span>Danh sách người dùng</h2>
+        <p class="page-subtitle">Thông tin các tài khoản đã đăng ký</p>
+      </div>
+    </div>
+
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+        <tr>
+          <th scope="col">STT</th>
+          <th scope="col">Tên tài khoản</th>
+          <th scope="col">Tên người dùng</th>
+          <th scope="col">Ngày đăng ký</th>
+          <th scope="col">Ngày sinh</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Hoạt động</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let user of userDTOS; index as i">
+          <td class="text-muted-app">{{i + 1}}</td>
+          <td>
+            <div class="user-cell">
+              <span class="avatar">{{(user?.fullName || user?.username || '?').charAt(0) | uppercase}}</span>
+              <span class="fw-semibold">{{user?.username}}</span>
+            </div>
+          </td>
+          <td class="fw-semibold">{{user?.fullName}}</td>
+          <td>{{user?.createdAt | date:"dd/MM/yyyy"}}</td>
+          <td>{{user?.dateOfBirth | date:"dd/MM/yyyy"}}</td>
+          <td>
+            <span *ngIf="user?.status == 'ACTIVE'" class="app-badge app-badge-success">Hoạt động</span>
+            <span *ngIf="user?.status == 'INACTIVE'" class="app-badge app-badge-danger">Đã khóa</span>
+          </td>
+          <td>
+            <button *ngIf="user?.status == 'ACTIVE'" type="button" class="btn btn-sm btn-outline-danger">
+              <span class="material-icons">lock</span>Khóa tài khoản
+            </button>
+            <button *ngIf="user?.status == 'INACTIVE'" type="button" class="btn btn-sm btn-outline-primary">
+              <span class="material-icons">lock_open</span>Mở khóa tài khoản
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!userDTOS || userDTOS.length == 0">
+          <td colspan="7" class="empty-state">
+            <span class="material-icons">people_outline</span>
+            <p class="mb-0">Chưa có người dùng nào.</p>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>

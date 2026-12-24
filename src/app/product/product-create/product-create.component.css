@@ -1,0 +1,52 @@
+.upload-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px dashed var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-bg);
+  cursor: pointer;
+  margin: 0;
+  transition: border-color .15s, background-color .15s;
+}
+
+.upload-label:hover {
+  border-color: var(--app-primary);
+  background: var(--app-primary-soft);
+}
+
+.upload-icon,
+.upload-action {
+  color: var(--app-primary);
+  flex-shrink: 0;
+}
+
+.upload-preview {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--app-radius-sm);
+  flex-shrink: 0;
+}
+
+.upload-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.upload-text strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-text small {
+  font-size: 12px;
+  color: var(--app-muted);
+}

@@ -1,0 +1,13 @@
+.toolbar {
+  margin-bottom: 24px;
+}
+
+.stock-select {
+  width: 150px;
+}
+
+@media (max-width: 576px) {
+  .stock-select, .toolbar .btn {
+    width: 100%;
+  }
+}
