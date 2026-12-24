@@ -18,7 +18,7 @@ export class ProductService {
 
   getAllProduct(productName: string, stock: string, page: number, size: number): Observable<PageImpl> {
     return this.http.get<PageImpl>(API_URL +
-      `/getAllProduct?productName=${productName}&stock=${stock}&page=${page}&size=${size}`);
+      `/getAllProduct?productName=${encodeURIComponent(productName)}&stock=${stock}&page=${page}&size=${size}`);
   }
 
   detailProduct(idProduct: any): Observable<ProductDTO> {

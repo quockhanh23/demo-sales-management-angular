@@ -19,16 +19,16 @@ export class OrderPaymentService {
     return this.http.post<any>(API_URL + '/create-payment', orderPayment)
   }
 
-  updateStatusPayment(idOrderPayment: any, status: string): Observable<any> {
-    return this.http.put<any>(API_URL + `/update-status-payment?idOrderPayment=${idOrderPayment}&status=${status}`, {})
+  updateStatusPayment(idUser: any, idOrderPayment: any, status: string): Observable<any> {
+    return this.http.put<any>(API_URL + `/update-status-payment?idUser=${idUser}&idOrderPayment=${idOrderPayment}&status=${status}`, {})
   }
 
   getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser: any, orderPaymentStatus: any): Observable<OrderPayment[]> {
     return this.http.get<OrderPayment[]>(API_URL + `/get-all-order-payment?idUser=${idUser}&orderPaymentStatus=${orderPaymentStatus}`)
   }
 
-  getAllOrderPaymentByOrderPaymentStatus(orderPaymentStatus: any): Observable<OrderPayment[]> {
-    return this.http.get<OrderPayment[]>(API_URL + `/get-all-payment?orderPaymentStatus=${orderPaymentStatus}`)
+  getAllOrderPaymentByOrderPaymentStatus(idUser: any, orderPaymentStatus: any): Observable<OrderPayment[]> {
+    return this.http.get<OrderPayment[]>(API_URL + `/get-all-payment?idUser=${idUser}&orderPaymentStatus=${orderPaymentStatus}`)
   }
 
   getDetailOrderPayment(idUser: any, idOrderPayment: any): Observable<OrderPayment> {

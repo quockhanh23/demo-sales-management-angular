@@ -10,6 +10,7 @@ import {
 } from "@angular/forms";
 import {Category} from "../../models/category";
 import {CategoryService} from "../../services/category.service";
+import {ToastService} from "../../services/toast.service";
 
 @Component({
   selector: 'app-category-create',
@@ -25,7 +26,8 @@ export class CategoryCreateComponent implements OnInit {
   });
 
   constructor(private formBuilder: FormBuilder,
-              private categoryService: CategoryService) {
+              private categoryService: CategoryService,
+              private toast: ToastService) {
   }
 
   ngOnInit(): void {
@@ -36,8 +38,12 @@ export class CategoryCreateComponent implements OnInit {
     let category = {
       content: this.categoryForm.value.content,
     }
-    this.categoryService.createCategory(category).subscribe(() => {
+    this.categoryService.createCategory(category, localStorage.getItem("id")).subscribe(() => {
+      this.categoryForm.reset({content: ''});
+      this.toast.show("Thêm loại sản phẩm thành công")
       this.getAllCategory();
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể thêm loại sản phẩm")
     })
   };
 

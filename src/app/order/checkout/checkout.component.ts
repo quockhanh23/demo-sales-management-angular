@@ -41,6 +41,11 @@ export class CheckoutComponent implements OnInit {
     this.getAddressInUse();
   }
 
+  /** Giỏ có sản phẩm ngừng bán thì không đặt hàng được, phải xóa sản phẩm đó trước */
+  get hasUnavailableProduct(): boolean {
+    return this.orderProductDetailDTOS?.some(item => item.available === false) ?? false;
+  }
+
   getAddressInUse() {
     this.addressService.getAddressInUse(this.idUser).subscribe(rs => {
       this.addressInUse = rs
@@ -66,7 +71,7 @@ export class CheckoutComponent implements OnInit {
   }
 
   updateStatus() {
-    if (this.isSubmitting || this.count == 0 || this.addressInUse == null || this.idOrderProduct == null) return;
+    if (this.isSubmitting || this.hasUnavailableProduct || this.count == 0 || this.addressInUse == null || this.idOrderProduct == null) return;
     this.isSubmitting = true;
     this.messageError = undefined;
     const noteValue = this.noteControl.value.trim();

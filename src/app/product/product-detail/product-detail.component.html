@@ -34,11 +34,11 @@
         <div class="rating-box">
           <span class="form-label mb-0">Đánh giá của bạn</span>
           <div class="rating" *ngIf="!check">
-            <input type="radio" name="rating" value="5" id="5" (click)="getStarValue(5)"><label for="5">☆</label>
-            <input type="radio" name="rating" value="4" id="4" (click)="getStarValue(4)"><label for="4">☆</label>
-            <input type="radio" name="rating" value="3" id="3" (click)="getStarValue(3)"><label for="3">☆</label>
-            <input type="radio" name="rating" value="2" id="2" (click)="getStarValue(2)"><label for="2">☆</label>
-            <input type="radio" name="rating" value="1" id="1" (click)="getStarValue(1)"><label for="1">☆</label>
+            <input type="radio" name="rating" value="5" id="5" [checked]="selected === 5" (click)="getStarValue(5)"><label for="5">☆</label>
+            <input type="radio" name="rating" value="4" id="4" [checked]="selected === 4" (click)="getStarValue(4)"><label for="4">☆</label>
+            <input type="radio" name="rating" value="3" id="3" [checked]="selected === 3" (click)="getStarValue(3)"><label for="3">☆</label>
+            <input type="radio" name="rating" value="2" id="2" [checked]="selected === 2" (click)="getStarValue(2)"><label for="2">☆</label>
+            <input type="radio" name="rating" value="1" id="1" [checked]="selected === 1" (click)="getStarValue(1)"><label for="1">☆</label>
           </div>
           <div class="rating rating-readonly" *ngIf="check">
             <input type="radio" name="rating" value="5" disabled [checked]="rating === '5' || selected === 5"><label for="5">☆</label>
@@ -104,12 +104,12 @@
 
           <div class="mb-3">
             <label class="form-label" for="productName">Tên sản phẩm</label>
-            <input type="text" id="productName" formControlName="productName" class="form-control"
+            <input type="text" id="productName" formControlName="productName" class="form-control" maxlength="200"
                    placeholder="Tên sản phẩm">
           </div>
           <div class="mb-3">
             <label class="form-label" for="description">Mô tả</label>
-            <input type="text" id="description" formControlName="description" class="form-control"
+            <input type="text" id="description" formControlName="description" class="form-control" maxlength="500"
                    placeholder="Mô tả sản phẩm">
           </div>
           <div class="row">
@@ -151,7 +151,7 @@
     </div>
     <div class="app-card-body">
       <form [formGroup]="commentForm" (ngSubmit)="createComment()" class="mb-4">
-        <textarea formControlName="content" class="form-control" id="w3review" name="w3review" rows="4"
+        <textarea formControlName="content" class="form-control" id="w3review" name="w3review" rows="4" maxlength="500"
                   placeholder="Viết bình luận của bạn..."></textarea>
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
           <span class="form-hint mt-0">Tối đa 500 ký tự.</span>

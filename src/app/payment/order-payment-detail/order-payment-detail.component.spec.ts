@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {OrderPaymentDetailComponent} from './order-payment-detail.component';
+import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('OrderPaymentDetailComponent', () => {
   let component: OrderPaymentDetailComponent;
@@ -8,7 +9,7 @@ describe('OrderPaymentDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ OrderPaymentDetailComponent ]
+      imports: TEST_IMPORTS
     })
     .compileComponents();
 

@@ -47,6 +47,7 @@
           <img class="thumb" alt="Lỗi ảnh" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
           <div class="checkout-item-info">
             <p class="checkout-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
+            <span class="app-badge app-badge-danger" *ngIf="pr?.available === false">Ngừng bán</span>
             <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
             <div class="text-muted-app small">Số lượng đã đặt: {{pr?.totalQuantity}}</div>
           </div>
@@ -103,6 +104,9 @@
             <span class="price-text price-lg">{{shoppingCartDTO?.totalPrice | priceFormat}} VNĐ</span>
           </div>
 
+          <div *ngIf="hasUnavailableProduct" class="alert alert-danger mt-3 mb-3" role="alert">
+            Giỏ hàng có sản phẩm đã ngừng bán, vui lòng xóa sản phẩm đó để đặt hàng.
+          </div>
           <div *ngIf="messageError != null" class="alert alert-danger mt-3 mb-0" role="alert">
             {{messageError}}
           </div>
@@ -110,7 +114,7 @@
           <button type="button" class="btn btn-primary w-100 mt-3"
                   *ngIf="count != 0 && addressInUse != null"
                   (click)="updateStatus()"
-                  [disabled]="isSubmitting"
+                  [disabled]="isSubmitting || hasUnavailableProduct"
                   [style.opacity]="isSubmitting ? 0.6 : 1">
             <span class="material-icons">shopping_cart_checkout</span>Đặt hàng
           </button>

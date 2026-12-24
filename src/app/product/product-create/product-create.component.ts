@@ -9,6 +9,9 @@ import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
 import {whitespaceValidator} from "../../category/category-create/category-create.component";
 
+/** Khớp với spring.servlet.multipart.max-file-size của backend */
+const MAX_IMAGE_SIZE = 1024 * 1024;
+
 @Component({
   selector: 'app-product-create',
   templateUrl: './product-create.component.html',
@@ -91,9 +94,8 @@ export class ProductCreateComponent implements OnInit {
         this.router.navigate(["/"]).then()
       }, 200)
     }, error => {
-      this.created = true
-      this.file = undefined;
-      this.messageCreateError = error.error.message
+      // Giữ ảnh đã upload để người dùng sửa thông tin rồi bấm tạo lại được
+      this.messageCreateError = error?.error?.message ?? "Tạo sản phẩm thất bại, vui lòng thử lại"
       console.log("lỗi createProduct:" + JSON.stringify(error))
     })
   }
@@ -103,6 +105,14 @@ export class ProductCreateComponent implements OnInit {
     // Reset để chọn lại đúng file đó (ví dụ sau khi upload lỗi) vẫn kích hoạt sự kiện change
     event.target.value = '';
     if (file == null) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      this.file = undefined;
+      this.fileDetail = undefined;
+      this.uploading = false;
+      this.uploadSuccess = false;
+      this.uploadError = "Ảnh vượt quá dung lượng tối đa 1MB, vui lòng chọn ảnh khác";
+      return;
+    }
     this.file = file;
     const reader = new FileReader();
     reader.onload = (e: ProgressEvent<FileReader>) => {
@@ -125,10 +135,10 @@ export class ProductCreateComponent implements OnInit {
       this.fileDetail = rs;
       this.uploading = false;
       this.uploadSuccess = true;
-    }, () => {
+    }, error => {
       if (file !== this.file) return;
       this.uploading = false;
-      this.uploadError = "Upload ảnh thất bại, vui lòng chọn lại ảnh";
+      this.uploadError = error?.error?.message ?? "Upload ảnh thất bại, vui lòng chọn lại ảnh";
     })
   }
 

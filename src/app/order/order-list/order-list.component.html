@@ -33,6 +33,7 @@
 
           <div class="cart-item-info">
             <p class="cart-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
+            <span class="app-badge app-badge-danger" *ngIf="pr?.available === false">Ngừng bán</span>
             <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
             <div class="text-muted-app small">Số lượng sản phẩm đang có: {{pr?.quantity}}</div>
             <div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert"
@@ -46,7 +47,7 @@
               <span class="material-icons">remove</span>
             </button>
             <span class="qty-value">{{pr?.totalQuantity}}</span>
-            <button type="button" class="qty-btn" (click)="increaseProduct(pr?.idProduct)" title="Tăng">
+            <button type="button" class="qty-btn" [disabled]="pr?.available === false" (click)="increaseProduct(pr?.idProduct)" title="Tăng">
               <span class="material-icons">add</span>
             </button>
           </div>
@@ -91,7 +92,10 @@
             <strong class="text-success">Miễn phí</strong>
           </div>
 
-          <button *ngIf="count != 0" [routerLink]="['/checkout', idOrderProduct]" type="button"
+          <div *ngIf="hasUnavailableProduct" class="alert alert-danger mt-3 mb-3" role="alert">
+            Giỏ hàng có sản phẩm đã ngừng bán, vui lòng xóa sản phẩm đó để đặt hàng.
+          </div>
+          <button *ngIf="count != 0" [disabled]="hasUnavailableProduct" [routerLink]="['/checkout', idOrderProduct]" type="button"
                   class="btn btn-primary w-100">
             <span class="material-icons">shopping_cart_checkout</span>Đặt hàng ngay
           </button>

@@ -8,4 +8,6 @@ export interface ShoppingCartDetailDTO {
   price?: string;
   totalPrice?: string;
   imageUrl?: string;
+  /** false khi sản phẩm đã bị xóa hoặc ngừng bán */
+  available?: boolean;
 }

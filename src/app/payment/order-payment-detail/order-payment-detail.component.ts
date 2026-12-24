@@ -9,6 +9,7 @@ import {OrderService} from "../../services/order.service";
 import {AddressService} from "../../services/address.service";
 import {Address} from "../../models/address";
 import {User} from "../../models/user";
+import {ToastService} from "../../services/toast.service";
 import {environment} from "../../../environments/environment";
 
 @Component({
@@ -21,7 +22,7 @@ export class OrderPaymentDetailComponent implements OnInit {
   orderPayment?: OrderPayment
   orderPaymentHistories?: OrderPaymentHistory[]
   orderProductDetailDTOS?: ShoppingCartDetailDTO[]
-  addressInUse?: Address
+  deliveryAddress?: Address
   userOrder?: User
   idUserLogin?: any
   role?: any
@@ -31,7 +32,8 @@ export class OrderPaymentDetailComponent implements OnInit {
               private userService: UserService,
               private addressService: AddressService,
               private orderService: OrderService,
-              private activatedRoute: ActivatedRoute,) {
+              private activatedRoute: ActivatedRoute,
+              private toast: ToastService) {
     this.idUserLogin = localStorage.getItem("id")
     this.role = localStorage.getItem("role")
   }
@@ -52,13 +54,31 @@ export class OrderPaymentDetailComponent implements OnInit {
       && this.orderPayment?.estimatedOverdue == true;
   }
 
+  canCancel(): boolean {
+    return this.orderPayment?.orderPaymentStatus == 'ORDER_SUCCESSFUL'
+      || this.orderPayment?.orderPaymentStatus == 'ORDER_CONFIRM';
+  }
+
+  canReturn(): boolean {
+    return this.orderPayment?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL';
+  }
+
+  cancelOrder() {
+    if (confirm("Bạn có chắc muốn hủy đơn hàng này?")) this.updateStatusPayment('ORDER_CANCELLED');
+  }
+
+  returnOrder() {
+    if (confirm("Bạn có chắc muốn trả đơn hàng này?")) this.updateStatusPayment('ORDER_RETURN');
+  }
+
   updateStatusPayment(status: any) {
     console.log("this.idOrderPayment: " + this.idOrderPayment)
     if (this.idOrderPayment == null) return;
-    this.orderPaymentService.updateStatusPayment(this.idOrderPayment, status).subscribe(() => {
+    this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status).subscribe(() => {
       this.getDetailOrderPayment(this.idOrderPayment);
       this.getAllHistoryOfOrderPayment(this.idOrderPayment);
     }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái đơn hàng")
       console.log("Lỗi updateStatusPayment: " + JSON.stringify(error))
     })
   }
@@ -69,8 +89,9 @@ export class OrderPaymentDetailComponent implements OnInit {
       this.userService.getInformation(this.orderPayment.idUser).subscribe(rs => {
         this.userOrder = rs
       })
-      this.addressService.getAddressInUse(this.orderPayment.idUser).subscribe(rs => {
-        this.addressInUse = rs
+      // Địa chỉ đã chọn lúc đặt hàng, không phải địa chỉ mặc định hiện tại
+      this.addressService.getDetailAddress(this.idUserLogin, this.orderPayment.idAddress).subscribe(rs => {
+        this.deliveryAddress = rs
       })
       this.getDetailShoppingCartById(this.orderPayment?.idShoppingCart);
     })
@@ -83,7 +104,7 @@ export class OrderPaymentDetailComponent implements OnInit {
   }
 
   getDetailShoppingCartById(idShoppingCart: any) {
-    this.orderService.getDetailShoppingCartById(idShoppingCart).subscribe(rs => {
+    this.orderService.getDetailShoppingCartById(this.idUserLogin, idShoppingCart).subscribe(rs => {
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
     })
   }

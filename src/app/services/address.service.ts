@@ -27,6 +27,10 @@ export class AddressService {
     return this.httpClient.get<Address>(API_URL + '/get-address-in-use?idUser=' + `${idUser}`)
   }
 
+  getDetailAddress(idUser: any, idAddress: any): Observable<Address> {
+    return this.httpClient.get<Address>(API_URL + `/get-detail-address?idUser=${idUser}&idAddress=${idAddress}`)
+  }
+
   createAddress(idUser: any, address: Address): Observable<Address> {
     return this.httpClient.post<Address>(API_URL + `/create-address?idUser=${idUser}`, address)
   }

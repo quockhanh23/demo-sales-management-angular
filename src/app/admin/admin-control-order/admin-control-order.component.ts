@@ -12,6 +12,15 @@ export class AdminControlOrderComponent implements OnInit {
 
   orderPayments?: OrderPayment[]
   idUser: any
+  selectedStatus = ''
+  readonly statusFilters = [
+    {value: '', label: 'Tất cả'},
+    {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
+    {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
+    {value: 'DELIVERY_SUCCESSFUL', label: 'Đã giao hàng'},
+    {value: 'ORDER_CANCELLED', label: 'Đã hủy'},
+    {value: 'ORDER_RETURN', label: 'Đã trả hàng'},
+  ]
   constructor(private orderPaymentService: OrderPaymentService,) {
     this.idUser = localStorage.getItem("id")
     environment.previousUrl = window.location.pathname;
@@ -19,12 +28,14 @@ export class AdminControlOrderComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.idUser == null || this.idUser == "") return
-    this.getAllOrderPayment('ORDER_SUCCESSFUL');
+    this.getAllOrderPayment('');
   }
 
   getAllOrderPayment(status: string) {
+    this.selectedStatus = status;
     this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus
-    (status).subscribe(result => {
+    (this.idUser, status).subscribe(result => {
+      if (status !== this.selectedStatus) return; // đã chuyển bộ lọc khác trong lúc chờ
       this.orderPayments = result;
     })
   }

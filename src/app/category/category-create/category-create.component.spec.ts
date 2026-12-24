@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {CategoryCreateComponent} from './category-create.component';
+import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('CategoryCreateComponent', () => {
   let component: CategoryCreateComponent;
@@ -8,7 +9,7 @@ describe('CategoryCreateComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ CategoryCreateComponent ]
+      imports: TEST_IMPORTS
     })
     .compileComponents();
 

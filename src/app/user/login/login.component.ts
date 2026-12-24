@@ -3,6 +3,7 @@ import {UserService} from "../../services/user.service";
 import {User} from "../../models/user";
 import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {Router} from "@angular/router";
+import {switchMap} from "rxjs";
 import {environment} from "../../../environments/environment";
 
 @Component({
@@ -34,25 +35,17 @@ export class LoginComponent implements OnInit {
       username: this.userForm.value.username,
       password: this.userForm.value.password,
     }
-    this.userService.login(user).subscribe(() => {
-      console.log("Vào hàm login")
+    this.messageErrorLogin = undefined;
+    // Chỉ chuyển trang khi đã lưu đủ id và role, vì các trang khác đọc chúng ngay lúc mở
+    this.userService.login(user).pipe(
+      switchMap(() => this.userService.findByUsername(user.username))
+    ).subscribe(rs => {
       localStorage.setItem("user", user.username)
-      this.findByUsername(user.username)
-      setTimeout(() => {
-        this.router.navigate(["/"]).then();
-      }, 300)
-    }, error => {
-      this.messageErrorLogin = error.error.message;
-    })
-  }
-
-  findByUsername(username: string) {
-    this.userService.findByUsername(username).subscribe(rs => {
-      console.log(JSON.stringify(rs))
       localStorage.setItem("id", rs.id)
       localStorage.setItem("role", rs.role)
+      this.router.navigate(["/"]).then();
     }, error => {
-      console.log(error)
+      this.messageErrorLogin = error?.error?.message ?? "Đăng nhập thất bại, vui lòng thử lại";
     })
   }
 

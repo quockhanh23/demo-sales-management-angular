@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {AdminControlOrderComponent} from './admin-control-order.component';
+import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('AdminControlOrderComponent', () => {
   let component: AdminControlOrderComponent;
@@ -8,7 +9,7 @@ describe('AdminControlOrderComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ AdminControlOrderComponent ]
+      imports: TEST_IMPORTS
     })
     .compileComponents();
 

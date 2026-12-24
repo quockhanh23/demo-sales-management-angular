@@ -134,6 +134,9 @@ export class ProductDetailComponent implements OnInit {
     this.productService.updateProduct(product, this.idProduct, this.idUser, "ACTIVE").subscribe(() => {
       this.detailProduct()
       this.checkUpdateProduct = false;
+      this.toast.show("Cập nhật sản phẩm thành công")
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể cập nhật sản phẩm")
     })
   }
 
@@ -188,24 +191,20 @@ export class ProductDetailComponent implements OnInit {
       idProduct: this.idProduct
     } as CommentDTO
     this.commentService.createComment(commentDTO).subscribe(() => {
+      this.commentForm.reset({content: ''});
       this.getAllCommentByProduct()
-      this.getAllStarByProductAndUser()
-      if (this.selected != -1) {
-        console.log("selected: ")
-        console.log(this.selected != -1)
-        this.createStar()
-        this.rating = this.selected
-        console.log("rating: " + this.rating)
-        this.checkStar(this.rating);
-      }
+      if (this.selected != -1) this.createStar()
     }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể gửi bình luận")
       console.log("Lỗi createComment: " + JSON.stringify(error))
     })
   }
 
   deleteComment(idComment: any) {
-    this.commentService.deleteComment(idComment).subscribe(rs=> {
+    this.commentService.deleteComment(idComment, this.idUser).subscribe(() => {
       this.getAllCommentByProduct()
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể xóa bình luận")
     })
   }
 
@@ -213,6 +212,11 @@ export class ProductDetailComponent implements OnInit {
     this.starService.createProductRating(this.idProduct, this.idUser, this.selected).subscribe(() => {
       this.created = true;
       this.getAllStarByProduct(this.idProduct)
+      this.getAllStarByProductAndUser()
+    }, error => {
+      // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> bỏ chọn sao vì chưa được lưu
+      this.selected = -1;
+      this.toast.show(error?.error?.message ?? "Không thể gửi đánh giá")
     })
   }
 
@@ -221,6 +225,7 @@ export class ProductDetailComponent implements OnInit {
     this.star = undefined;
     this.rating = undefined;
     this.check = false;
+    this.selected = -1;
     // Chưa đăng nhập thì không có đánh giá riêng, không gọi API (tránh lỗi 400 với idUser=null)
     if (this.idUser == null || this.idUser == '') return;
     this.starService.getAllStarByProductAndUser(this.idProduct, this.idUser).subscribe(rs => {
@@ -235,10 +240,6 @@ export class ProductDetailComponent implements OnInit {
     this.commentService.getAllCommentByProduct(this.idProduct).subscribe(rs => {
       this.comments = rs;
     })
-  }
-
-  checkStar(rating: any) {
-    this.check = this.selected != -1 && rating != null;
   }
 
   getAllStarByProduct(id: any) {

@@ -51,13 +51,15 @@
           <td>{{user?.dateOfBirth | date:"dd/MM/yyyy"}}</td>
           <td>
             <span *ngIf="user?.status == 'ACTIVE'" class="app-badge app-badge-success">Hoạt động</span>
-            <span *ngIf="user?.status == 'INACTIVE'" class="app-badge app-badge-danger">Đã khóa</span>
+            <span *ngIf="user?.status == 'BANED'" class="app-badge app-badge-danger">Đã khóa</span>
           </td>
           <td>
-            <button *ngIf="user?.status == 'ACTIVE'" type="button" class="btn btn-sm btn-outline-danger">
+            <button *ngIf="user?.status == 'ACTIVE' && user?.role != 'ROLE_ADMIN'" type="button"
+                    class="btn btn-sm btn-outline-danger" (click)="changeUserStatus(user, 'BANED')">
               <span class="material-icons">lock</span>Khóa tài khoản
             </button>
-            <button *ngIf="user?.status == 'INACTIVE'" type="button" class="btn btn-sm btn-outline-primary">
+            <button *ngIf="user?.status == 'BANED'" type="button" class="btn btn-sm btn-outline-primary"
+                    (click)="changeUserStatus(user, 'ACTIVE')">
               <span class="material-icons">lock_open</span>Mở khóa tài khoản
             </button>
           </td>

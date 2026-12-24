@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {UserDetailComponent} from './user-detail.component';
+import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('UserDetailComponent', () => {
   let component: UserDetailComponent;
@@ -8,7 +9,7 @@ describe('UserDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ UserDetailComponent ]
+      imports: TEST_IMPORTS
     })
     .compileComponents();
 

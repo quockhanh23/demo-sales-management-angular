@@ -47,7 +47,7 @@ export class OrderService {
       `/change-status?idOrderProduct=${idOrderProduct}&idUser=${idUser}&status=${status}`)
   }
 
-  getDetailShoppingCartById(idShoppingCart: any): Observable<ShoppingCartDTO> {
-    return this.http.get<ShoppingCartDTO>(API_URL + `/get-detail-shopping-cart?idShoppingCart=${idShoppingCart}`)
+  getDetailShoppingCartById(idUser: any, idShoppingCart: any): Observable<ShoppingCartDTO> {
+    return this.http.get<ShoppingCartDTO>(API_URL + `/get-detail-shopping-cart?idUser=${idUser}&idShoppingCart=${idShoppingCart}`)
   }
 }

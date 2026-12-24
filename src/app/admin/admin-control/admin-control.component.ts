@@ -1,5 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {AdminService} from "../../services/admin.service";
+import {ToastService} from "../../services/toast.service";
 import {UserDTO} from "../../models/user-dto";
 
 @Component({
@@ -11,7 +12,8 @@ export class AdminControlComponent implements OnInit {
 
   userDTOS?: UserDTO[]
   idUser: any
-  constructor(private adminService: AdminService) {
+  constructor(private adminService: AdminService,
+              private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
   }
 
@@ -23,6 +25,16 @@ export class AdminControlComponent implements OnInit {
   getAllUser() {
     this.adminService.getAllUser(this.idUser).subscribe(result => {
       this.userDTOS = result
+    })
+  }
+
+  /** type: 'BANED' để khóa, 'ACTIVE' để mở khóa */
+  changeUserStatus(user: UserDTO, type: 'ACTIVE' | 'BANED') {
+    this.adminService.userAction(this.idUser, user.id, type).subscribe(() => {
+      this.toast.show(type == 'BANED' ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản")
+      this.getAllUser();
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái tài khoản")
     })
   }
 }

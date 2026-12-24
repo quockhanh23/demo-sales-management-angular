@@ -146,6 +146,10 @@
                       *ngIf="pay?.orderPaymentStatus == 'ORDER_CONFIRM'">Đang giao hàng</span>
                 <span class="app-badge app-badge-success"
                       *ngIf="pay?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL'">Đã giao hàng</span>
+                <span class="app-badge app-badge-danger"
+                      *ngIf="pay?.orderPaymentStatus == 'ORDER_CANCELLED'">Đã hủy</span>
+                <span class="app-badge app-badge-danger"
+                      *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
               </td>
               <td class="text-end">
                 <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="link-app text-nowrap">Xem chi tiết</a>

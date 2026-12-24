@@ -23,7 +23,7 @@ export class CommentService {
     return this.http.post<CommentDTO>(API_URL + '/create', commentDTO)
   }
 
-  deleteComment(idComment: any): Observable<any> {
-    return this.http.delete<any>(API_URL + '/delete?idComment=' + `${idComment}`)
+  deleteComment(idComment: any, idUser: any): Observable<any> {
+    return this.http.delete<any>(API_URL + `/delete?idComment=${idComment}&idUser=${idUser}`)
   }
 }

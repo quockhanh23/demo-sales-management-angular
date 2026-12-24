@@ -31,6 +31,11 @@ export class OrderListComponent implements OnInit {
     this.getAllProductsInCartByUser();
   }
 
+  /** Giỏ có sản phẩm ngừng bán thì không đặt hàng được, phải xóa sản phẩm đó trước */
+  get hasUnavailableProduct(): boolean {
+    return this.orderProductDetailDTOS?.some(item => item.available === false) ?? false;
+  }
+
   checkLogin() {
     this.showLoginModal = this.idUser == null || this.idUser == '';
   }

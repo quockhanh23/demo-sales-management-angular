@@ -20,7 +20,7 @@ export class AdminService {
   }
 
   userAction(idAdmin: any, idUser: any, type: string): Observable<any> {
-    return this.http.put<any>(API_URL + `/user-action?idAdmin=${idAdmin}&idUser=${idUser}&type=${type}`, {})
+    return this.http.post<any>(API_URL + `/user-action?idAdmin=${idAdmin}&idUser=${idUser}&type=${type}`, {})
   }
 
   getAllOrderWaiting(idAdmin: any): Observable<OrderPayment[]> {

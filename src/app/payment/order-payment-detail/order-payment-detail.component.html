@@ -27,6 +27,12 @@
               (click)="updateStatusPayment('DELIVERY_SUCCESSFUL')" type="button" class="btn btn-primary">
         <span class="material-icons">inventory</span>Đã nhận được hàng
       </button>
+      <button *ngIf="canReturn()" (click)="returnOrder()" type="button" class="btn btn-outline-danger">
+        <span class="material-icons">assignment_return</span>Trả hàng
+      </button>
+      <button *ngIf="canCancel()" (click)="cancelOrder()" type="button" class="btn btn-outline-danger">
+        <span class="material-icons">cancel</span>Hủy đơn hàng
+      </button>
     </div>
   </div>
 
@@ -68,10 +74,10 @@
             <dd>{{userOrder?.fullName}}</dd>
             <dt>Địa chỉ giao hàng</dt>
             <dd>
-              <span>{{addressInUse?.province}}, </span>
-              <span>{{addressInUse?.district}}, </span>
-              <span>{{addressInUse?.ward}}, </span>
-              <span>{{addressInUse?.address}}</span>
+              <span>{{deliveryAddress?.province}}, </span>
+              <span>{{deliveryAddress?.district}}, </span>
+              <span>{{deliveryAddress?.ward}}, </span>
+              <span>{{deliveryAddress?.address}}</span>
             </dd>
           </dl>
         </div>
