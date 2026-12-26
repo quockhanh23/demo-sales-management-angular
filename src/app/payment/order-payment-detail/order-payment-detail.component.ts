@@ -90,10 +90,14 @@ export class OrderPaymentDetailComponent implements OnInit {
       this.orderPayment = rs;
       this.userService.getInformation(this.orderPayment.idUser).subscribe(rs => {
         this.userOrder = rs
+      }, error => {
+        this.toast.show(error?.error?.message ?? "Không thể tải thông tin người đặt")
       })
       // Địa chỉ đã chọn lúc đặt hàng, không phải địa chỉ mặc định hiện tại
       this.addressService.getDetailAddress(this.idUserLogin, this.orderPayment.idAddress).subscribe(rs => {
         this.deliveryAddress = rs
+      }, error => {
+        this.toast.show(error?.error?.message ?? "Không thể tải địa chỉ giao hàng")
       })
       this.getDetailShoppingCartById(this.orderPayment?.idShoppingCart);
     }, error => {
@@ -104,12 +108,16 @@ export class OrderPaymentDetailComponent implements OnInit {
   getAllHistoryOfOrderPayment(idOrderPayment: any) {
     this.orderPaymentService.getAllHistoryOfOrderPayment(this.idUserLogin, idOrderPayment).subscribe(rs => {
       this.orderPaymentHistories = rs;
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải lịch sử đơn hàng")
     })
   }
 
   getDetailShoppingCartById(idShoppingCart: any) {
     this.orderService.getDetailShoppingCartById(this.idUserLogin, idShoppingCart).subscribe(rs => {
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải sản phẩm trong đơn")
     })
   }
 

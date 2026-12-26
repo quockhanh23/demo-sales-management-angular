@@ -11,7 +11,7 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {OrderService} from "../../services/order.service";
 import {CommentDTO} from "../../models/comment-dto";
-import {quantityValidators, whitespaceValidator} from "../../shared/validators";
+import {PRICE_VALIDATORS, quantityValidators, whitespaceValidator} from "../../shared/validators";
 import {ToastService} from "../../services/toast.service";
 
 const QUANTITY_VALIDATORS = quantityValidators(0);
@@ -129,7 +129,7 @@ export class ProductDetailComponent implements OnInit {
   private initProductForm() {
     this.productForm = new FormGroup({
       productName: new FormControl(this.product?.productName),
-      price: new FormControl(this.product?.price),
+      price: new FormControl(this.product?.price, PRICE_VALIDATORS),
       quantity: new FormControl(this.product?.quantity, QUANTITY_VALIDATORS),
       image: new FormControl(this.product?.imageUrl),
       description: new FormControl(this.product?.description),

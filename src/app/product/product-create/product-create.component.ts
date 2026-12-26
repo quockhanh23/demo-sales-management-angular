@@ -6,7 +6,7 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
-import {quantityValidators, whitespaceValidator} from "../../shared/validators";
+import {PRICE_MAX_DIGITS, quantityValidators, whitespaceValidator} from "../../shared/validators";
 import {getUploadedImagePath} from "../../shared/utils";
 
 /** Khớp với spring.servlet.multipart.max-file-size của backend */
@@ -130,7 +130,7 @@ export class ProductCreateComponent implements OnInit {
   /** Định dạng giá khi gõ: chỉ giữ chữ số, thêm dấu phẩy ngăn cách hàng nghìn */
   formatPrice() {
     const control = this.productForm.get('price');
-    const digits = String(control?.value ?? '').replace(/\D/g, '');
+    const digits = String(control?.value ?? '').replace(/\D/g, '').slice(0, PRICE_MAX_DIGITS);
     control?.setValue(digits ? Number(digits).toLocaleString('en-US') : '', {emitEvent: false});
   }
 }

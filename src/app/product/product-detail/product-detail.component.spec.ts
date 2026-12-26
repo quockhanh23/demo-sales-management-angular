@@ -96,4 +96,15 @@ describe('ProductDetailComponent', () => {
     http.expectOne(r => r.url.includes('/create-star'));
     expect(component.isRating).toBeTrue();
   });
+
+  it('should not update when the price is not a plain integer', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 50});
+    expect(component.productForm.valid).toBeTrue();
+    for (const price of [null, 1e300, -1, 1.5, 1e12]) {
+      component.productForm.patchValue({price});
+      component.updateProduct();
+    }
+    http.expectNone(r => r.url.includes('/update-product'));
+  });
 });

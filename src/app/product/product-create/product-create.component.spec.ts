@@ -59,4 +59,11 @@ describe('ProductCreateComponent', () => {
       expect(quantity.valid).withContext(String(value)).toBe(valid);
     }
   });
+
+  it('should keep at most 12 digits in the price', () => {
+    const price = component.productForm.get('price')!;
+    price.setValue('12345678901234567890');
+    component.formatPrice();
+    expect(price.value).toBe('123,456,789,012');
+  });
 });

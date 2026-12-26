@@ -21,6 +21,7 @@ export class OrderListComponent implements OnInit {
   isLoading: boolean = true;
   showLoginModal = false;
   errorObject?: ErrorObject
+  private lastRequest = 0;
 
   constructor(private orderService: OrderService,
               private toast: ToastService) {
@@ -57,13 +58,17 @@ export class OrderListComponent implements OnInit {
   }
 
   getAllOrderByUser() {
+    // Bấm +/- nhanh: chỉ dùng kết quả của lần tải mới nhất, bỏ kết quả cũ về muộn
+    const request = ++this.lastRequest;
     this.orderService.getDetailOrder(this.idUser).subscribe(rs => {
+      if (request !== this.lastRequest) return;
       this.orderProductDetailDTOS = rs?.shoppingCartDetailDTOList ?? []
       if (this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0].idOrderProduct
       }
       this.isLoading = false;
     }, error => {
+      if (request !== this.lastRequest) return;
       this.isLoading = false;
       this.toast.show(error?.error?.message ?? "Không thể tải giỏ hàng")
     })
