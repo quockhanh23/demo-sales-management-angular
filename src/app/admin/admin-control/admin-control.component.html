@@ -69,6 +69,9 @@
           <td colspan="7" class="empty-state">
             <span class="material-icons">people_outline</span>
             <p class="mb-0">{{messageLoadError ?? 'Chưa có người dùng nào.'}}</p>
+            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllUser()">
+              <span class="material-icons">refresh</span>Thử lại
+            </button>
           </td>
         </tr>
         </tbody>

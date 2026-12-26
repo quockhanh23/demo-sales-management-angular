@@ -115,8 +115,9 @@ export class CheckoutComponent implements OnInit {
     }, error => {
       this.isSubmitting = false;
       this.messageError = error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
-      // Giá / tồn kho có thể vừa đổi: tải lại để khách thấy số tiền mới nhất
+      // Giá / tồn kho / địa chỉ có thể vừa đổi: tải lại để khách thấy thông tin mới nhất
       this.getAllOrderByUser();
+      this.getAddressInUse();
     })
   }
 

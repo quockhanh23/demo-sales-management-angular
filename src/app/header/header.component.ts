@@ -24,6 +24,14 @@ export class HeaderComponent implements OnInit {
     return this.role == "ROLE_ADMIN";
   }
 
+  /** Trang đang xem, để đăng nhập xong quay lại; ở trang đăng nhập / đăng ký thì giữ trang đã nhớ từ trước */
+  get returnUrl(): string | null {
+    const tree = this.router.parseUrl(this.router.url);
+    const path = this.router.url.split('?')[0];
+    if (['/login', '/register', '/forgotPassword'].includes(path)) return tree.queryParams['returnUrl'] ?? null;
+    return this.router.url == '/' ? null : this.router.url;
+  }
+
   logOut() {
     localStorage.clear();
     // Trang trước có thể cần đăng nhập: xoá để nút "Quay lại" ở trang đăng nhập về trang chủ

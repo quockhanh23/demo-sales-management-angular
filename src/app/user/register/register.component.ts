@@ -1,8 +1,8 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousUrl} from "../../shared/utils";
+import {getLoginBackUrl} from "../../shared/utils";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UserService} from "../../services/user.service";
-import {Router} from "@angular/router";
+import {ActivatedRoute, Router} from "@angular/router";
 import {User} from "../../models/user";
 import {whitespaceValidator} from "../../shared/validators";
 
@@ -26,6 +26,7 @@ export class RegisterComponent implements OnInit {
 
   constructor(private userService: UserService,
               private router: Router,
+              private activatedRoute: ActivatedRoute,
               private formBuilder: FormBuilder,) {
   }
 
@@ -49,7 +50,7 @@ export class RegisterComponent implements OnInit {
 
     this.isSubmitting = true
     this.userService.register(userRequest).subscribe(() => {
-      alert("Đăng ký thành công chuyển đến trang đăng nhâp")
+      alert("Đăng ký thành công, chuyển đến trang đăng nhập")
       this.router.navigate(["/login"], {queryParamsHandling: "preserve"}).then();
     }, errorObject => {
       this.isSubmitting = false
@@ -57,5 +58,7 @@ export class RegisterComponent implements OnInit {
     })
   }
 
-  readonly getPreviousUrl = getPreviousUrl;
+  goBack() {
+    this.router.navigateByUrl(getLoginBackUrl(this.activatedRoute.snapshot.queryParamMap.get('returnUrl'))).then();
+  }
 }

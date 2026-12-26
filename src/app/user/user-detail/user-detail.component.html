@@ -65,7 +65,14 @@
         </div>
 
         <div class="app-card-body">
-          <dl class="info-list" *ngIf="!updateUser">
+          <div *ngIf="messageUserError && !user" class="empty-state">
+            <span class="material-icons d-block mx-auto">cloud_off</span>
+            <p>{{messageUserError}}</p>
+            <button type="button" class="btn btn-primary btn-sm" (click)="getInformation(idUser)">
+              <span class="material-icons">refresh</span>Thử lại
+            </button>
+          </div>
+          <dl class="info-list" *ngIf="!updateUser && !messageUserError">
             <dt>Tên đăng nhập</dt>
             <dd>{{user?.username}}</dd>
             <dt>Họ và tên</dt>
@@ -91,7 +98,7 @@
                   <label class="form-label" for="phone">Số điện thoại</label>
                   <input id="phone" type="text" formControlName="phone" class="form-control"
                          placeholder="Nhập số điện thoại">
-                  <div class="form-hint">Tối đa 10 kí tự.</div>
+                  <div class="form-hint">Gồm đúng 10 chữ số.</div>
                 </div>
               </div>
               <div class="d-flex justify-content-end mt-4">
@@ -109,15 +116,9 @@
         <div class="app-card-header flex-wrap">
           <h2 class="app-card-title"><span class="material-icons">receipt_long</span>Đơn mua</h2>
           <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-light btn-sm" (click)="getAllOrderPayment('')">
-              Tất cả
-            </button>
-            <button type="button" class="btn btn-light btn-sm" (click)="getAllOrderPayment('ORDER_CONFIRM')">
-              Đang giao hàng
-            </button>
-            <button type="button" class="btn btn-light btn-sm" (click)="getAllOrderPayment('DELIVERY_SUCCESSFUL')">
-              Hoàn thành
-            </button>
+            <button *ngFor="let f of orderFilters" type="button" class="btn btn-sm"
+                    [class.btn-primary]="selectedOrderStatus == f.value" [class.btn-light]="selectedOrderStatus != f.value"
+                    (click)="getAllOrderPayment(f.value)">{{f.label}}</button>
           </div>
         </div>
 
@@ -247,7 +248,15 @@
                 </div>
               </div>
 
-              <div *ngIf="address?.length == 0" class="empty-state">
+              <div *ngIf="messageAddressesError" class="empty-state">
+                <span class="material-icons d-block mx-auto">cloud_off</span>
+                <p>{{messageAddressesError}}</p>
+                <button type="button" class="btn btn-primary btn-sm" (click)="getAllAddressByUser(idUser)">
+                  <span class="material-icons">refresh</span>Thử lại
+                </button>
+              </div>
+
+              <div *ngIf="address?.length == 0 && !messageAddressesError" class="empty-state">
                 <span class="material-icons d-block mx-auto">location_off</span>
                 <p class="mb-0">Bạn chưa có địa chỉ nhận hàng.</p>
               </div>

@@ -77,4 +77,18 @@ describe('CheckoutComponent', () => {
       expect(component.addressInUse == null).toBeTrue();
     }
   });
+
+  it('should reload the address when the order is rejected', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.idOrderProduct = '1';
+    component.orderProductDetailDTOS = [{id: '1'}] as any;
+    component.addressInUse = {id: '1'} as any;
+    component.updateStatus();
+    http.expectOne(r => r.url.includes('/change-status')).flush(null);
+    http.expectOne(r => r.url.includes('/create-payment')).flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    http.expectOne(r => r.url.includes('/get-address-in-use')).flush({id: '2'});
+    expect(component.addressInUse?.id).toBe('2');
+    expect(component.messageError).toBe('x');
+  });
 });

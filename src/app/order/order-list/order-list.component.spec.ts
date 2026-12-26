@@ -57,4 +57,16 @@ describe('OrderListComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Chỉ còn 1 sản phẩm');
     expect(fixture.nativeElement.querySelector('.summary-card button').disabled).toBeTrue();
   });
+
+  it('should reload the cart when the server rejects a change but not when offline', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.increaseProduct('1');
+    http.expectOne(r => r.url.includes('/increase-product')).flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    http.expectOne(r => r.url.includes('/all-in-cart')).flush({shoppingCartDetailDTOList: []});
+    expect(component.count).toBe(0);
+    component.decreaseProduct('1');
+    http.expectOne(r => r.url.includes('/decrease-product')).error(new ProgressEvent('error'));
+    http.expectNone(r => r.url.includes('/all-in-cart'));
+  });
 });

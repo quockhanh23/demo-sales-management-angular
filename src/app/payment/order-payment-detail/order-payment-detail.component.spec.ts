@@ -49,4 +49,15 @@ describe('OrderPaymentDetailComponent', () => {
     expect(component.messageLoadError).toBeUndefined();
     expect(fixture.nativeElement.textContent).toContain('Địa chỉ giao hàng');
   });
+
+  it('should reload the order when its status was changed by someone else', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.idOrderPayment = '1';
+    component.orderPayment = {id: '1', orderPaymentStatus: 'ORDER_SUCCESSFUL'} as any;
+    component.updateStatusPayment('ORDER_CONFIRM');
+    http.expectOne(r => r.url.includes('/update-status-payment')).flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    http.expectOne(r => r.url.includes('/get-detail-order-payment')).flush({id: '1', orderPaymentStatus: 'ORDER_CANCELLED'});
+    expect(component.canCancel()).toBeFalse();
+  });
 });

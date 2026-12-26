@@ -3,7 +3,7 @@
 <div class="auth-wrapper">
   <div class="auth-card auth-card-wide">
 
-    <button type="button" class="btn-back mb-2" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+    <button type="button" class="btn-back mb-2" (click)="goBack()" title="Quay lại">
       <span class="material-icons">arrow_back</span>
     </button>
 
@@ -79,7 +79,7 @@
             <input id="phone" type="text" formControlName="phone" class="form-control"
                    placeholder="Nhập số điện thoại" maxlength="10" autocomplete="tel">
           </div>
-          <div class="form-hint">10 ký tự</div>
+          <div class="form-hint">Đúng 10 chữ số</div>
         </div>
 
         <div class="col-md-6">
@@ -89,16 +89,11 @@
             <input id="pin" type="text" formControlName="pin" class="form-control"
                    placeholder="Nhập mã PIN" maxlength="8">
           </div>
-          <div class="form-hint">8 ký tự</div>
+          <div class="form-hint">Đúng 8 chữ số</div>
         </div>
       </div>
 
-      <div class="form-check mt-4 mb-4">
-        <input id="notification" type="checkbox" class="form-check-input">
-        <label for="notification" class="form-check-label">Cho phép gửi thông báo</label>
-      </div>
-
-      <button [disabled]="!userForm.valid || isSubmitting" class="btn btn-primary w-100" type="submit">
+      <button [disabled]="!userForm.valid || isSubmitting" class="btn btn-primary w-100 mt-4" type="submit">
         <span class="material-icons">person_add</span>
         Đăng ký tài khoản
       </button>

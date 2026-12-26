@@ -3,7 +3,7 @@
 <div class="auth-wrapper">
   <div class="auth-card">
 
-    <button type="button" class="btn-back mb-2" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+    <button type="button" class="btn-back mb-2" (click)="goBack()" title="Quay lại">
       <span class="material-icons">arrow_back</span>
     </button>
 

@@ -28,6 +28,7 @@ export class ProductDetailComponent implements OnInit {
   product?: ProductDTO
   comments?: Comment[]
   commentsLoadError?: string
+  starsLoadError?: string
   // starCounts[n] = số đánh giá n sao (n = 1..5)
   starCounts = [0, 0, 0, 0, 0, 0]
   selected: any = -1
@@ -86,12 +87,21 @@ export class ProductDetailComponent implements OnInit {
     this.activatedRoute.paramMap.subscribe(param => {
       this.idProduct = param.get('id');
       this.detailProduct();
-      this.getAllStarByProduct(this.idProduct)
-      this.getAllStarByProductAndUser()
+      this.loadStars()
       this.getAllCommentByProduct()
     })
     this.isAdmin = this.role == "ROLE_ADMIN";
     this.getAllProductsInCartByUser();
+  }
+
+  loadStars() {
+    this.starsLoadError = undefined;
+    this.getAllStarByProduct(this.idProduct)
+    this.getAllStarByProductAndUser()
+  }
+
+  private showStarsError(error: any) {
+    this.starsLoadError = error?.error?.message ?? "Không thể tải đánh giá, vui lòng thử lại";
   }
 
   addToCart() {
@@ -236,12 +246,14 @@ export class ProductDetailComponent implements OnInit {
     }, error => {
       this.isDeletingComment = false;
       this.toast.show(error?.error?.message ?? "Không thể xóa bình luận")
+      // Bình luận có thể đã bị xóa ở nơi khác
+      if (error?.status) this.getAllCommentByProduct();
     })
   }
 
   /** Đã chọn sao và khác với số sao đã lưu thì mới cho gửi */
   get canSubmitRating(): boolean {
-    return this.idUser != null && this.selected != -1 && !(this.check && this.selected === Number(this.rating));
+    return this.idUser != null && !this.starsLoadError && this.selected != -1 && !(this.check && this.selected === Number(this.rating));
   }
 
   createStar() {
@@ -274,7 +286,7 @@ export class ProductDetailComponent implements OnInit {
       this.rating = rs?.numberOfRate
       this.check = ['1', '2', '3', '4', '5'].includes(this.rating)
       if (this.check) this.selected = Number(this.rating);
-    })
+    }, error => this.showStarsError(error))
   }
 
   getAllCommentByProduct() {
@@ -293,7 +305,7 @@ export class ProductDetailComponent implements OnInit {
         const n = Number(s.numberOfRate);
         if (n >= 1 && n <= 5) this.starCounts[n]++;
       });
-    })
+    }, error => this.showStarsError(error))
   }
 
 }

@@ -67,6 +67,9 @@
           <td colspan="6" class="empty-state">
             <span class="material-icons">receipt_long</span>
             <p class="mb-0">{{messageLoadError ?? 'Chưa có đơn hàng nào.'}}</p>
+            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllOrderPayment(selectedStatus)">
+              <span class="material-icons">refresh</span>Thử lại
+            </button>
           </td>
         </tr>
         </tbody>

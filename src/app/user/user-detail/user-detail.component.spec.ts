@@ -2,6 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {UserDetailComponent} from './user-detail.component';
 import {HttpTestingController} from '@angular/common/http/testing';
+import {Router} from '@angular/router';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('UserDetailComponent', () => {
@@ -115,5 +116,35 @@ describe('UserDetailComponent', () => {
     http.expectOne(r => r.url.includes('/delete-address')).flush(null);
     expect(component.address?.map(a => a.id)).toEqual(['2']);
     expect(component.isDeletingAddress).toBeFalse();
+  });
+
+  it('should open the tab and order filter given by the URL', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.ngOnInit();
+    http.match(() => true);
+    await TestBed.inject(Router).navigateByUrl('/?tab=order&status=ORDER_CONFIRM');
+    expect(component.tab).toBe('order');
+    http.expectOne(r => r.url.endsWith('=ORDER_CONFIRM')).flush([]);
+    component.changeTab('address');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?tab=address');
+  });
+
+  it('should show an error with a retry when the profile or addresses cannot be loaded', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.getInformation('1');
+    http.expectOne(r => r.url.includes('/getInformation')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải thông tin tài khoản');
+    component.getInformation('1');
+    http.expectOne(r => r.url.includes('/getInformation')).flush({username: 'an'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Không thể tải');
+    component.tab = 'address';
+    component.getAllAddressByUser('1');
+    http.expectOne(r => r.url.includes('/get-all-address-by-user')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách địa chỉ');
   });
 });

@@ -62,6 +62,7 @@ export class OrderListComponent implements OnInit {
       this.getAllOrderByUser()
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
+      this.reloadAfterError(error);
     })
   }
 
@@ -86,6 +87,11 @@ export class OrderListComponent implements OnInit {
     })
   }
 
+  /** Server từ chối: giỏ, tồn kho hoặc giá có thể đã đổi ở nơi khác nên tải lại (mất mạng thì giữ nguyên) */
+  private reloadAfterError(error: any) {
+    if (error?.status) this.getAllOrderByUser();
+  }
+
   increaseProduct(idProduct: any) {
     this.orderService.increaseProduct(this.idUser, idProduct).subscribe(() => {
       this.errorObject = undefined
@@ -95,6 +101,7 @@ export class OrderListComponent implements OnInit {
         idProduct: idProduct,
         messageError: er?.error?.message ?? "Không thể tăng số lượng",
       };
+      this.reloadAfterError(er);
     })
   }
 
@@ -104,6 +111,7 @@ export class OrderListComponent implements OnInit {
       this.errorObject = undefined
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể giảm số lượng")
+      this.reloadAfterError(error);
     })
   }
 }

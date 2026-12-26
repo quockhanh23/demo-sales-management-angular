@@ -171,4 +171,17 @@ describe('ProductDetailComponent', () => {
     expect(text()).toContain('Hết hàng');
     expect(text()).not.toContain('Đăng nhập để mua hàng');
   });
+
+  it('should not show zero ratings when loading them fails', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1', quantity: 5});
+    http.expectOne(r => r.url.includes('/get-star?')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải đánh giá');
+    expect(fixture.nativeElement.textContent).not.toContain('0 đánh giá');
+    component.loadStars();
+    http.expectOne(r => r.url.includes('/get-star?')).flush([{numberOfRate: '4'}]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('1 đánh giá');
+  });
 });

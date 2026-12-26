@@ -19,6 +19,13 @@ export function getReturnUrl(returnUrl: string | null): string {
   return returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
 }
 
+// Nút "Quay lại" ở trang đăng nhập / đăng ký: về trang vừa xem nếu khách xem được trang đó
+export function getLoginBackUrl(returnUrl: string | null): string {
+  const url = getReturnUrl(returnUrl);
+  const isPublic = url.startsWith('/?') || url.startsWith('/detailProduct/');
+  return isPublic ? url : getPreviousUrl();
+}
+
 // API upload trả về đường dẫn file trên server, chỉ lấy phần bắt đầu từ "src"
 export function getUploadedImagePath(fileDetail: any): string | undefined {
   if (fileDetail == undefined) return undefined;

@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousUrl} from "../../shared/utils";
+import {getPreviousQueryParams, getPreviousUrl} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -82,6 +82,17 @@ export class OrderPaymentDetailComponent implements OnInit {
     }, error => {
       this.isUpdating = false;
       this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái đơn hàng")
+      // Đơn có thể vừa được người khác đổi trạng thái: tải lại để trạng thái và các nút đúng với hiện tại
+      this.refreshStatus();
+    })
+  }
+
+  private refreshStatus() {
+    this.orderPaymentService.getDetailOrderPayment(this.idUserLogin, this.idOrderPayment).subscribe(rs => {
+      this.orderPayment = rs;
+      this.getAllHistoryOfOrderPayment(this.idOrderPayment);
+    }, () => {
+      // Đã báo lỗi ở bước cập nhật, giữ nguyên nội dung đang hiển thị
     })
   }
 
@@ -124,5 +135,7 @@ export class OrderPaymentDetailComponent implements OnInit {
     })
   }
 
-  readonly getPreviousUrl = getPreviousUrl;
+  // Quay lại đúng bộ lọc / tab đang xem của trang trước
+  readonly backLink = [getPreviousUrl()];
+  readonly backQueryParams = getPreviousQueryParams();
 }

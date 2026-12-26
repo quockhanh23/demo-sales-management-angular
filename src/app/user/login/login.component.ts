@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousUrl, getReturnUrl} from "../../shared/utils";
+import {getLoginBackUrl, getReturnUrl} from "../../shared/utils";
 import {UserService} from "../../services/user.service";
 import {User} from "../../models/user";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
@@ -52,5 +52,7 @@ export class LoginComponent implements OnInit {
     })
   }
 
-  readonly getPreviousUrl = getPreviousUrl;
+  goBack() {
+    this.router.navigateByUrl(getLoginBackUrl(this.activatedRoute.snapshot.queryParamMap.get('returnUrl'))).then();
+  }
 }

@@ -87,10 +87,15 @@
 
         <div class="stars-summary">
           <h3 class="section-title">Đánh giá</h3>
-          <div class="star-row" *ngFor="let n of [5, 4, 3, 2, 1]">
-            <span class="stars"><span class="material-icons" *ngFor="let s of [1, 2, 3, 4, 5].slice(0, n)">star</span></span>
-            <span class="text-muted-app">{{starCounts[n]}} đánh giá</span>
+          <div class="text-muted-app" *ngIf="starsLoadError">
+            {{starsLoadError}} <span class="link-app" (click)="loadStars()">Thử lại</span>
           </div>
+          <ng-container *ngIf="!starsLoadError">
+            <div class="star-row" *ngFor="let n of [5, 4, 3, 2, 1]">
+              <span class="stars"><span class="material-icons" *ngFor="let s of [1, 2, 3, 4, 5].slice(0, n)">star</span></span>
+              <span class="text-muted-app">{{starCounts[n]}} đánh giá</span>
+            </div>
+          </ng-container>
         </div>
       </div>
 

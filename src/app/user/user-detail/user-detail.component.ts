@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {ActivatedRoute, Router} from "@angular/router";
 import {trackById} from "../../shared/utils";
 import {User} from "../../models/user";
 import {UserService} from "../../services/user.service";
@@ -27,7 +28,14 @@ export class UserDetailComponent implements OnInit {
   address?: Address[]
   orderPayments?: OrderPayment[]
   selectedOrderStatus = ''
+  readonly orderFilters = [
+    {value: '', label: 'Tất cả'},
+    {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
+    {value: 'DELIVERY_SUCCESSFUL', label: 'Hoàn thành'},
+  ]
   messageOrdersError?: string
+  messageUserError?: string
+  messageAddressesError?: string
   idUser: any
   // Tab đang mở: profile | order | password | address
   tab = 'profile';
@@ -65,8 +73,9 @@ export class UserDetailComponent implements OnInit {
               private addressService: AddressService,
               private orderPaymentService: OrderPaymentService,
               private formBuilder: FormBuilder,
+              private router: Router,
+              private activatedRoute: ActivatedRoute,
               private toast: ToastService) {
-    environment.previousUrl = window.location.pathname;
     this.idUser = localStorage.getItem("id")
     this.role = localStorage.getItem("role")
   }
@@ -76,9 +85,43 @@ export class UserDetailComponent implements OnInit {
     this.getInformation(this.idUser)
     this.getAllAddressByUser(this.idUser)
     // Danh sách tỉnh và đơn hàng chỉ tải khi mở form địa chỉ / tab đơn hàng
+    // Tab và bộ lọc đơn nằm trên URL: xem chi tiết đơn rồi quay lại vẫn giữ nguyên
+    this.activatedRoute.queryParamMap.subscribe(params => {
+      const tabs = this.role == 'ROLE_ADMIN' ? ['password', 'address'] : ['order', 'password', 'address'];
+      const tab = tabs.find(t => t == params.get('tab')) ?? 'profile';
+      const status = this.orderFilters.find(f => f.value == params.get('status'))?.value ?? '';
+      if (tab != this.tab || (tab == 'order' && status != this.selectedOrderStatus)) {
+        this.tab = tab;
+        if (tab == 'order') this.loadOrders(status);
+      }
+      this.rememberUrl();
+    });
+  }
+
+  private get urlParams() {
+    return {
+      tab: this.tab == 'profile' ? null : this.tab,
+      status: this.tab == 'order' ? this.selectedOrderStatus || null : null,
+    };
+  }
+
+  private rememberUrl() {
+    environment.previousUrl = this.router.createUrlTree(['/detailUser'], {queryParams: this.urlParams}).toString();
+  }
+
+  private syncUrl() {
+    this.rememberUrl();
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute, queryParams: this.urlParams, replaceUrl: true,
+    }).then();
   }
 
   getAllOrderPayment(status: string) {
+    this.loadOrders(status);
+    this.syncUrl();
+  }
+
+  private loadOrders(status: string) {
     this.selectedOrderStatus = status;
     this.orderPaymentService.getAllOrderPaymentByIdUserAndOrderPaymentStatus
     (this.idUser, status).subscribe(rs => {
@@ -155,6 +198,8 @@ export class UserDetailComponent implements OnInit {
       this.getAllAddressByUser(this.idUser)
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể chọn địa chỉ mặc định")
+      // Địa chỉ có thể đã bị xóa ở nơi khác
+      if (error?.status) this.getAllAddressByUser(this.idUser);
     })
   }
 
@@ -169,22 +214,26 @@ export class UserDetailComponent implements OnInit {
     }, error => {
       this.isDeletingAddress = false;
       this.toast.show(error?.error?.message ?? "Không thể xóa địa chỉ")
+      // Địa chỉ có thể đã bị xóa ở nơi khác
+      if (error?.status) this.getAllAddressByUser(this.idUser);
     })
   }
 
   getInformation(idUser: any) {
     this.userService.getInformation(idUser).subscribe(rs => {
+      this.messageUserError = undefined;
       this.user = rs
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải thông tin tài khoản")
+      this.messageUserError = error?.error?.message ?? "Không thể tải thông tin tài khoản, vui lòng thử lại";
     })
   }
 
   getAllAddressByUser(idUser: any) {
     this.addressService.getAllAddressByUser(idUser).subscribe(rs => {
+      this.messageAddressesError = undefined;
       this.address = rs
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải danh sách địa chỉ")
+      this.messageAddressesError = error?.error?.message ?? "Không thể tải danh sách địa chỉ, vui lòng thử lại";
     })
   }
 
@@ -275,7 +324,8 @@ export class UserDetailComponent implements OnInit {
     if (tab != this.tab) this.messageErrorChangePassword = undefined;
     this.tab = tab;
     // Lần đầu mở tab đơn hàng mới tải danh sách đơn
-    if (tab == 'order' && this.orderPayments == null) this.getAllOrderPayment('');
+    if (tab == 'order' && this.orderPayments == null) this.loadOrders(this.selectedOrderStatus);
+    this.syncUrl();
   }
 
   openNewAddress() {

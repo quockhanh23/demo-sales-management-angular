@@ -28,8 +28,8 @@
 
     <div class="header-actions">
       <ng-container *ngIf="username == null">
-        <a class="btn btn-light btn-sm" [routerLink]="['/login']">Đăng nhập</a>
-        <a class="btn btn-primary btn-sm" [routerLink]="['/register']">Đăng ký</a>
+        <a class="btn btn-light btn-sm" [routerLink]="['/login']" [queryParams]="{returnUrl: returnUrl}">Đăng nhập</a>
+        <a class="btn btn-primary btn-sm" [routerLink]="['/register']" [queryParams]="{returnUrl: returnUrl}">Đăng ký</a>
       </ng-container>
 
       <div *ngIf="username != null" class="dropdown">
