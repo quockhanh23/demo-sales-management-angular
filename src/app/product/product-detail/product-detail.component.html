@@ -47,6 +47,10 @@
             <input type="radio" name="rating" value="2" disabled [checked]="rating === '2' || selected === 2"><label for="2">☆</label>
             <input type="radio" name="rating" value="1" disabled [checked]="rating === '1' || selected === 1"><label for="1">☆</label>
           </div>
+          <button type="button" class="btn btn-sm btn-primary mt-2" *ngIf="!check && selected != -1 && idUser != null"
+                  (click)="createStar()">
+            <span class="material-icons">star</span>Gửi đánh giá
+          </button>
         </div>
       </div>
 
@@ -71,25 +75,9 @@
 
         <div class="stars-summary">
           <h3 class="section-title">Đánh giá</h3>
-          <div class="star-row">
-            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3,4,5]">star</span></span>
-            <span class="text-muted-app">{{stars5}} đánh giá</span>
-          </div>
-          <div class="star-row">
-            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3,4]">star</span></span>
-            <span class="text-muted-app">{{stars4}} đánh giá</span>
-          </div>
-          <div class="star-row">
-            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2,3]">star</span></span>
-            <span class="text-muted-app">{{stars3}} đánh giá</span>
-          </div>
-          <div class="star-row">
-            <span class="stars"><span class="material-icons" *ngFor="let s of [1,2]">star</span></span>
-            <span class="text-muted-app">{{stars2}} đánh giá</span>
-          </div>
-          <div class="star-row">
-            <span class="stars"><span class="material-icons">star</span></span>
-            <span class="text-muted-app">{{stars1}} đánh giá</span>
+          <div class="star-row" *ngFor="let n of [5, 4, 3, 2, 1]">
+            <span class="stars"><span class="material-icons" *ngFor="let s of [1, 2, 3, 4, 5].slice(0, n)">star</span></span>
+            <span class="text-muted-app">{{starCounts[n]}} đánh giá</span>
           </div>
         </div>
       </div>
@@ -98,9 +86,6 @@
       <div class="col-md-7" *ngIf="checkUpdateProduct">
         <h3 class="section-title">Chỉnh sửa sản phẩm</h3>
         <form [formGroup]="productForm" (ngSubmit)="updateProduct()">
-          <div *ngIf="checkFile" class="alert alert-danger" role="alert">
-            Bạn cần phải chọn ảnh để upload trước
-          </div>
 
           <div class="mb-3">
             <label class="form-label" for="productName">Tên sản phẩm</label>
@@ -128,11 +113,15 @@
             </div>
           </div>
 
+          <div class="mb-3">
+            <label class="form-label" for="editImage">Ảnh mới (bỏ trống để giữ ảnh cũ)</label>
+            <input type="file" id="editImage" class="form-control" accept="image/*" (change)="selectFile($event)">
+            <div class="form-hint" *ngIf="uploading">Đang tải ảnh lên...</div>
+            <div class="form-hint" *ngIf="fileDetail && !uploading">Đã tải ảnh lên</div>
+          </div>
+
           <div class="d-flex justify-content-end mt-2">
-            <button *ngIf="checkUploadImage" type="submit" class="btn btn-primary">
-              <span class="material-icons">save</span>Cập nhật sản phẩm
-            </button>
-            <button *ngIf="!checkUploadImage" type="submit" disabled class="btn btn-primary">
+            <button type="submit" class="btn btn-primary" [disabled]="uploading">
               <span class="material-icons">save</span>Cập nhật sản phẩm
             </button>
           </div>
@@ -163,7 +152,7 @@
 
       <h3 class="section-title">Tất cả bình luận</h3>
 
-      <div class="comment" *ngFor="let pr of comments index as i">
+      <div class="comment" *ngFor="let pr of comments index as i; trackBy: trackById">
         <div class="comment-avatar">
           <span class="material-icons">person</span>
         </div>

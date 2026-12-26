@@ -25,7 +25,7 @@
       </button>
       <button *ngIf="checkDelivery()"
               (click)="updateStatusPayment('DELIVERY_SUCCESSFUL')" type="button" class="btn btn-primary">
-        <span class="material-icons">inventory</span>Đã nhận được hàng
+        <span class="material-icons">inventory</span>{{role == 'ROLE_ADMIN' ? 'Xác nhận đã giao hàng' : 'Đã nhận được hàng'}}
       </button>
       <button *ngIf="canReturn()" (click)="returnOrder()" type="button" class="btn btn-outline-danger">
         <span class="material-icons">assignment_return</span>Trả hàng

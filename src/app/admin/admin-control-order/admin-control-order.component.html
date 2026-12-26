@@ -42,7 +42,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr *ngFor="let pay of orderPayments; index as i">
+        <tr *ngFor="let pay of orderPayments; index as i; trackBy: trackById">
           <td class="fw-semibold order-id">{{pay?.idShoppingCart}}</td>
           <td class="text-muted-app">{{pay?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</td>
           <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>

@@ -17,8 +17,6 @@ import {UserForgotPasswordComponent} from './user/user-forgot-password/user-forg
 import {AdminControlComponent} from './admin/admin-control/admin-control.component';
 import {CheckoutComponent} from './order/checkout/checkout.component';
 import {CategoryCreateComponent} from './category/category-create/category-create.component';
-import {MatButtonModule} from "@angular/material/button";
-import {MatIconModule} from "@angular/material/icon";
 import {OrderPaymentDetailComponent} from './payment/order-payment-detail/order-payment-detail.component';
 import {AdminControlOrderComponent} from './admin/admin-control-order/admin-control-order.component';
 import {PriceFormatPipe} from './pipes/price-format.pipe';
@@ -55,8 +53,6 @@ import {ImgFallbackDirective} from './directives/img-fallback.directive';
     HttpClientModule,
     ReactiveFormsModule,
     FormsModule,
-    MatButtonModule,
-    MatIconModule,
   ],
   providers: [],
   bootstrap: [AppComponent]

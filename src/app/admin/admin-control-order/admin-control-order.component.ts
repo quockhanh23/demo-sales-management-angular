@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {trackById} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {environment} from "../../../environments/environment";
@@ -9,6 +10,8 @@ import {environment} from "../../../environments/environment";
   styleUrls: ['./admin-control-order.component.css']
 })
 export class AdminControlOrderComponent implements OnInit {
+
+  readonly trackById = trackById;
 
   orderPayments?: OrderPayment[]
   idUser: any

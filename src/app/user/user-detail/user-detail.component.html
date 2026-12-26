@@ -30,19 +30,19 @@
 
         <nav class="side-nav">
           <button type="button" class="side-nav-item"
-                  (click)="changeToProfile()" [class.active]="checkProfile">
+                  (click)="changeTab('profile')" [class.active]="tab == 'profile'">
             <span class="material-icons">person</span>Hồ sơ
           </button>
           <button type="button" class="side-nav-item" *ngIf="role != 'ROLE_ADMIN'"
-                  (click)="changeToOrder()" [class.active]="checkOrder">
+                  (click)="changeTab('order')" [class.active]="tab == 'order'">
             <span class="material-icons">receipt_long</span>Đơn mua
           </button>
           <button type="button" class="side-nav-item"
-                  (click)="changeToPassword()" [class.active]="changePassword">
+                  (click)="changeTab('password')" [class.active]="tab == 'password'">
             <span class="material-icons">lock</span>Đổi mật khẩu
           </button>
           <button type="button" class="side-nav-item"
-                  (click)="changeToAddress()" [class.active]="checkAddress">
+                  (click)="changeTab('address')" [class.active]="tab == 'address'">
             <span class="material-icons">location_on</span>Địa chỉ
           </button>
         </nav>
@@ -51,7 +51,7 @@
 
     <div class="col-lg-9">
       <!-- PROFILE -->
-      <section class="app-card" *ngIf="checkProfile">
+      <section class="app-card" *ngIf="tab == 'profile'">
         <div class="app-card-header">
           <h2 class="app-card-title"><span class="material-icons">badge</span>Hồ sơ của tôi</h2>
           <button *ngIf="!updateUser" type="button" class="btn btn-outline-primary btn-sm"
@@ -105,7 +105,7 @@
       </section>
 
       <!-- ORDERS -->
-      <section class="app-card" *ngIf="checkOrder">
+      <section class="app-card" *ngIf="tab == 'order'">
         <div class="app-card-header flex-wrap">
           <h2 class="app-card-title"><span class="material-icons">receipt_long</span>Đơn mua</h2>
           <div class="d-flex flex-wrap gap-2">
@@ -134,7 +134,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr *ngFor="let pay of orderPayments">
+            <tr *ngFor="let pay of orderPayments; trackBy: trackById">
               <td class="fw-semibold">{{pay?.idShoppingCart}}</td>
               <td>{{pay?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</td>
               <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>
@@ -167,7 +167,7 @@
       </section>
 
       <!-- CHANGE PASSWORD -->
-      <section class="app-card" *ngIf="changePassword">
+      <section class="app-card" *ngIf="tab == 'password'">
         <div class="app-card-header">
           <h2 class="app-card-title"><span class="material-icons">lock</span>Đổi mật khẩu</h2>
         </div>
@@ -201,7 +201,7 @@
       </section>
 
       <!-- ADDRESS -->
-      <section class="app-card" *ngIf="checkAddress">
+      <section class="app-card" *ngIf="tab == 'address'">
         <div class="app-card-header">
           <h2 class="app-card-title"><span class="material-icons">location_on</span>Địa chỉ của tôi</h2>
           <button *ngIf="!newAddress" type="button" class="btn btn-primary btn-sm" (click)="openNewAddress()">
@@ -216,7 +216,7 @@
           <div class="row g-4">
             <!-- Address list -->
             <div [class.col-lg-7]="newAddress" class="col-12">
-              <div *ngFor="let a of address" class="address-card" [class.in-use]="a.inUse == true">
+              <div *ngFor="let a of address; trackBy: trackById" class="address-card" [class.in-use]="a.inUse == true">
                 <div class="d-flex justify-content-between align-items-start gap-3">
                   <div class="min-w-0">
                     <div class="fw-semibold">{{a?.province}}, {{a?.district}}, {{a?.ward}}</div>

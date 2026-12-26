@@ -1,13 +1,7 @@
 import {Component, OnInit} from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ValidationErrors,
-  ValidatorFn,
-  Validators
-} from "@angular/forms";
+import {trackById} from "../../shared/utils";
+import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
+import {whitespaceValidator} from "../../shared/validators";
 import {Category} from "../../models/category";
 import {CategoryService} from "../../services/category.service";
 import {ToastService} from "../../services/toast.service";
@@ -18,6 +12,8 @@ import {ToastService} from "../../services/toast.service";
   styleUrls: ['./category-create.component.css']
 })
 export class CategoryCreateComponent implements OnInit {
+
+  readonly trackById = trackById;
 
   categories?: Category[]
   sizeOfList = false;
@@ -51,15 +47,6 @@ export class CategoryCreateComponent implements OnInit {
     this.categoryService.getAllCategory().subscribe(rs => {
       this.sizeOfList = rs.length < 5;
       this.categories = rs
-      localStorage.setItem("categories", JSON.stringify(this.categories));
     })
   }
 }
-
-export function whitespaceValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const isWhitespace = String(control.value ?? '').trim().length === 0;
-    return isWhitespace ? {'whitespace': true} : null;
-  };
-}
-

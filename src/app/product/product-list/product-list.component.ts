@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {trackById} from "../../shared/utils";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
 import {OrderService} from "../../services/order.service";
@@ -14,15 +15,13 @@ import {ToastService} from "../../services/toast.service";
 })
 export class ProductListComponent implements OnInit {
 
+  readonly trackById = trackById;
+
   productDTOPage?: PageImpl
   products?: ProductDTO[]
   idUser: any
-  role?: any
-  countAllProduct?: number = 0
   countProductOfUser = 0
-  checkUser = false;
-  currentPage?: number = 0;
-  currentPageAddOne?: number = 1;
+  currentPage: number = 0;
   readonly pageSize = 8;
   isLoading: boolean = true;
 
@@ -36,14 +35,10 @@ export class ProductListComponent implements OnInit {
               private formBuilder: FormBuilder,
               private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
-    this.role = localStorage.getItem("role")
     environment.previousUrl = window.location.pathname;
-    console.log("environment.previousUrl: " + environment.previousUrl)
   }
 
   ngOnInit(): void {
-    this.idUser = localStorage.getItem("id")
-    this.checkUser = this.idUser == null || this.idUser == '';
     this.getAllProduct(this.currentPage, this.pageSize);
     this.getAllProductsInCartByUser()
   }
@@ -53,16 +48,11 @@ export class ProductListComponent implements OnInit {
   }
 
   get hasPreviousPage(): boolean {
-    return (this.currentPage ?? 0) > 0;
+    return this.currentPage > 0;
   }
 
   get hasNextPage(): boolean {
-    return (this.currentPage ?? 0) + 1 < this.totalPages;
-  }
-
-  checkRoleAdmin() {
-    if (this.role == null) return false;
-    return this.role == "ROLE_ADMIN";
+    return this.currentPage + 1 < this.totalPages;
   }
 
   /** Tìm kiếm / đổi bộ lọc: luôn quay về trang đầu */
@@ -76,11 +66,9 @@ export class ProductListComponent implements OnInit {
     this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
       this.productDTOPage = rs
       this.products = rs.content;
-      this.countAllProduct = rs?.content?.length
       this.isLoading = false;
     }, error => {
       this.isLoading = false;
-      console.log("Lỗi getAllProduct: ", JSON.stringify(error))
     })
   }
 
@@ -88,7 +76,6 @@ export class ProductListComponent implements OnInit {
     this.orderService.addToCart(this.idUser, product).subscribe(() => {
       this.toast.show("Thêm sản phẩm vào giỏ hàng thành công")
       this.getAllProductsInCartByUser()
-      this.ngOnInit()
     }, error => {
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
       this.toast.show(error?.error?.message ?? "Không thể thêm sản phẩm vào giỏ hàng")
@@ -104,18 +91,17 @@ export class ProductListComponent implements OnInit {
 
   previousPage() {
     if (!this.hasPreviousPage) return;
-    this.goToPage((this.currentPage ?? 0) - 1);
+    this.goToPage(this.currentPage - 1);
   }
 
   nextPage() {
     if (!this.hasNextPage) return;
-    this.goToPage((this.currentPage ?? 0) + 1);
+    this.goToPage(this.currentPage + 1);
   }
 
+  // Không bật isLoading ở đây: nếu bật thì cả trang (kể cả ô tìm kiếm) bị ẩn rồi tạo lại, ô tìm kiếm mất focus
   private goToPage(page: number) {
-    this.isLoading = true;
     this.currentPage = page;
-    this.currentPageAddOne = page + 1;
     this.getAllProduct(page, this.pageSize);
     window.scrollTo({top: 0, behavior: 'smooth'});
   }

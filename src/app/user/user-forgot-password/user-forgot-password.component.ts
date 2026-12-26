@@ -2,7 +2,7 @@ import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UserService} from "../../services/user.service";
 import {Router} from "@angular/router";
-import {whitespaceValidator} from "../../category/category-create/category-create.component";
+import {whitespaceValidator} from "../../shared/validators";
 import {User} from "../../models/user";
 
 @Component({
@@ -32,10 +32,12 @@ export class UserForgotPasswordComponent implements OnInit {
       username: this.userForm.value.username,
       pin: this.userForm.value.pin,
     }
+    this.messageError = undefined
+    this.user = undefined
     this.userService.resetPassword(user).subscribe(rs => {
       this.user = rs
     }, error => {
-      this.messageError = error.error.message
+      this.messageError = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     });
   }
 

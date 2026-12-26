@@ -1,8 +1,10 @@
 import {Component, OnInit} from '@angular/core';
+import {trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
 import {environment} from "../../../environments/environment";
 import {ErrorObject} from "../../models/error-object";
+import {ToastService} from "../../services/toast.service";
 
 @Component({
   selector: 'app-order-list',
@@ -11,15 +13,17 @@ import {ErrorObject} from "../../models/error-object";
 })
 export class OrderListComponent implements OnInit {
 
+  readonly trackById = trackById;
+
   idUser: any
   orderProductDetailDTOS?: ShoppingCartDetailDTO[]
   idOrderProduct: any
-  count = 0
   isLoading: boolean = true;
   showLoginModal = false;
   errorObject?: ErrorObject
 
-  constructor(private orderService: OrderService) {
+  constructor(private orderService: OrderService,
+              private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
     environment.previousUrl = window.location.pathname;
   }
@@ -28,7 +32,11 @@ export class OrderListComponent implements OnInit {
     this.checkLogin();
     if (this.idUser == null || this.idUser == '') return;
     this.getAllOrderByUser();
-    this.getAllProductsInCartByUser();
+  }
+
+  /** Số sản phẩm trong giỏ = số dòng của giỏ, không cần gọi thêm API count-order */
+  get count(): number {
+    return this.orderProductDetailDTOS?.length ?? 0;
   }
 
   /** Giỏ có sản phẩm ngừng bán thì không đặt hàng được, phải xóa sản phẩm đó trước */
@@ -42,42 +50,43 @@ export class OrderListComponent implements OnInit {
 
   removeFromCart(idOrderProductDetail: any) {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
-      this.ngOnInit()
+      this.getAllOrderByUser()
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
     })
   }
 
   getAllOrderByUser() {
     this.orderService.getDetailOrder(this.idUser).subscribe(rs => {
-      this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
-      if (this.orderProductDetailDTOS != null && this.orderProductDetailDTOS.length > 0) {
+      this.orderProductDetailDTOS = rs?.shoppingCartDetailDTOList ?? []
+      if (this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0].idOrderProduct
       }
       this.isLoading = false;
-    })
-  }
-
-  getAllProductsInCartByUser() {
-    this.orderService.getAllProductsInCartByUser(this.idUser).subscribe(rs => {
-      this.count = rs
-      console.log("this.count: " + this.count)
+    }, error => {
+      this.isLoading = false;
+      this.toast.show(error?.error?.message ?? "Không thể tải giỏ hàng")
     })
   }
 
   increaseProduct(idProduct: any) {
     this.orderService.increaseProduct(this.idUser, idProduct).subscribe(() => {
-      this.ngOnInit()
+      this.errorObject = undefined
+      this.getAllOrderByUser()
     }, er => {
       this.errorObject = {
         idProduct: idProduct,
-        messageError: er.error.message,
+        messageError: er?.error?.message ?? "Không thể tăng số lượng",
       };
     })
   }
 
   decreaseProduct(idProduct: any) {
     this.orderService.decreaseProduct(this.idUser, idProduct).subscribe(() => {
-      this.ngOnInit()
+      this.getAllOrderByUser()
       this.errorObject = undefined
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể giảm số lượng")
     })
   }
 }

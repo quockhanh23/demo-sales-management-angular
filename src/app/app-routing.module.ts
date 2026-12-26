@@ -13,6 +13,7 @@ import {CategoryCreateComponent} from "./category/category-create/category-creat
 import {OrderPaymentDetailComponent} from "./payment/order-payment-detail/order-payment-detail.component";
 import {AdminControlComponent} from "./admin/admin-control/admin-control.component";
 import {AdminControlOrderComponent} from "./admin/admin-control-order/admin-control-order.component";
+import {adminGuard, loginGuard} from "./auth.guard";
 
 const routes: Routes = [
   {
@@ -22,7 +23,7 @@ const routes: Routes = [
     path: 'detailProduct/:id', component: ProductDetailComponent,
   },
   {
-    path: 'detailUser', component: UserDetailComponent,
+    path: 'detailUser', component: UserDetailComponent, canActivate: [loginGuard],
   },
   {
     path: 'login', component: LoginComponent,
@@ -31,28 +32,32 @@ const routes: Routes = [
     path: 'register', component: RegisterComponent,
   },
   {
-    path: 'createProduct', component: ProductCreateComponent,
+    path: 'createProduct', component: ProductCreateComponent, canActivate: [adminGuard],
   },
   {
-    path: 'orderList', component: OrderListComponent,
+    path: 'orderList', component: OrderListComponent, canActivate: [loginGuard],
   },
   {
     path: 'forgotPassword', component: UserForgotPasswordComponent,
   },
   {
-    path: 'checkout/:id', component: CheckoutComponent,
+    path: 'checkout', component: CheckoutComponent, canActivate: [loginGuard],
   },
   {
-    path: 'createCategory', component: CategoryCreateComponent,
+    path: 'createCategory', component: CategoryCreateComponent, canActivate: [adminGuard],
   },
   {
-    path: 'orderPaymentDetail/:id', component: OrderPaymentDetailComponent,
+    path: 'orderPaymentDetail/:id', component: OrderPaymentDetailComponent, canActivate: [loginGuard],
   },
   {
-    path: 'managementUser', component: AdminControlComponent,
+    path: 'managementUser', component: AdminControlComponent, canActivate: [adminGuard],
   },
   {
-    path: 'managementOrder', component: AdminControlOrderComponent,
+    path: 'managementOrder', component: AdminControlOrderComponent, canActivate: [adminGuard],
+  },
+  // URL không tồn tại thì về trang chủ
+  {
+    path: '**', redirectTo: '',
   },
 ];
 

@@ -1,8 +1,7 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {catchError, Observable, throwError} from "rxjs";
+import {Observable} from "rxjs";
 import {Address} from "../models/address";
-import {LocationDTO} from "../models/location-dto";
 import {environment} from "../../environments/environment";
 import {Province} from "../models/province";
 import {District} from "../models/district";
@@ -45,32 +44,19 @@ export class AddressService {
 
   getAllProvince() {
     return this.httpClient.get<Province[]>(
-      'https://provinces.open-api.vn/api/v1/?depth=1'
+      `${EXTERNAL_API_URL}/?depth=1`
     );
   }
 
   getAllDistrictByIdProvince(provinceId: string) {
     return this.httpClient.get<Province>(
-      `https://provinces.open-api.vn/api/v1/p/${provinceId}?depth=2`
+      `${EXTERNAL_API_URL}/p/${provinceId}?depth=2`
     );
   }
 
   getAllWardsByIdDistrict(districtId: string) {
     return this.httpClient.get<District>(
-      `https://provinces.open-api.vn/api/v1/d/${districtId}?depth=2`
+      `${EXTERNAL_API_URL}/d/${districtId}?depth=2`
     );
-  }
-
-  private handleError(error: any): Observable<never> {
-    if (error.status === 500) {
-      console.error('Server error (500):', error);
-      return throwError(() => new Error('Internal Server Error. Please try again later.'));
-    } else if (error.status === 404) {
-      console.error('Not Found (404):', error);
-      return throwError(() => new Error('Resource not found.'));
-    } else {
-      console.error('An unexpected error occurred:', error);
-      return throwError(() => new Error('Something went wrong; please try again later.'));
-    }
   }
 }

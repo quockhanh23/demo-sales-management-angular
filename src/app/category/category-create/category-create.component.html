@@ -34,7 +34,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr *ngFor="let category of categories; index as i">
+            <tr *ngFor="let category of categories; index as i; trackBy: trackById">
               <td class="text-muted-app">{{ i + 1 }}</td>
               <td class="fw-medium">{{ category?.content }}</td>
               <td class="text-muted-app">{{ category?.createdAt | date:"dd/MM/yyyy HH:mm:ss" }}</td>

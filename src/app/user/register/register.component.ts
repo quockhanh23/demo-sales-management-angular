@@ -1,10 +1,10 @@
 import {Component, OnInit} from '@angular/core';
+import {getPreviousUrl} from "../../shared/utils";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UserService} from "../../services/user.service";
 import {Router} from "@angular/router";
 import {User} from "../../models/user";
-import {environment} from "../../../environments/environment";
-import {whitespaceValidator} from "../../category/category-create/category-create.component";
+import {whitespaceValidator} from "../../shared/validators";
 
 @Component({
   selector: 'app-register',
@@ -32,6 +32,11 @@ export class RegisterComponent implements OnInit {
   }
 
   register() {
+    if (this.userForm.value.password !== this.userForm.value.confirmPassword) {
+      this.messageErrorRegister = "Mật khẩu xác nhận không khớp"
+      return
+    }
+    this.messageErrorRegister = undefined
     let userRequest = {} as User
     userRequest.username = this.userForm.value.username
     userRequest.password = this.userForm.value.password
@@ -44,15 +49,9 @@ export class RegisterComponent implements OnInit {
       alert("Đăng ký thành công chuyển đến trang đăng nhâp")
       this.router.navigate(["/login"]).then();
     }, errorObject => {
-      this.messageErrorRegister = errorObject.error.message
+      this.messageErrorRegister = errorObject?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     })
   }
 
-  getPreviousUrl() {
-    if (environment.previousUrl == '') {
-      return "/"
-    } else {
-      return environment.previousUrl
-    }
-  }
+  readonly getPreviousUrl = getPreviousUrl;
 }

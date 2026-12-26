@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {getPreviousUrl} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -10,7 +11,6 @@ import {AddressService} from "../../services/address.service";
 import {Address} from "../../models/address";
 import {User} from "../../models/user";
 import {ToastService} from "../../services/toast.service";
-import {environment} from "../../../environments/environment";
 
 @Component({
   selector: 'app-order-payment-detail',
@@ -48,10 +48,9 @@ export class OrderPaymentDetailComponent implements OnInit {
     })
   }
 
+  /** Đơn đang giao: người mua xác nhận đã nhận hàng, admin xác nhận đã giao (không cần chờ quá hạn) */
   checkDelivery(): boolean {
-    return this.role != 'ROLE_ADMIN'
-      && this.orderPayment?.orderPaymentStatus == 'ORDER_CONFIRM'
-      && this.orderPayment?.estimatedOverdue == true;
+    return this.orderPayment?.orderPaymentStatus == 'ORDER_CONFIRM';
   }
 
   canCancel(): boolean {
@@ -72,14 +71,15 @@ export class OrderPaymentDetailComponent implements OnInit {
   }
 
   updateStatusPayment(status: any) {
-    console.log("this.idOrderPayment: " + this.idOrderPayment)
     if (this.idOrderPayment == null) return;
     this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status).subscribe(() => {
-      this.getDetailOrderPayment(this.idOrderPayment);
+      // Chỉ trạng thái và lịch sử thay đổi; người đặt, địa chỉ, sản phẩm giữ nguyên nên không tải lại
+      this.orderPaymentService.getDetailOrderPayment(this.idUserLogin, this.idOrderPayment).subscribe(rs => {
+        this.orderPayment = rs;
+      })
       this.getAllHistoryOfOrderPayment(this.idOrderPayment);
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái đơn hàng")
-      console.log("Lỗi updateStatusPayment: " + JSON.stringify(error))
     })
   }
 
@@ -109,11 +109,5 @@ export class OrderPaymentDetailComponent implements OnInit {
     })
   }
 
-  getPreviousUrl() {
-    if (environment.previousUrl == '') {
-      return "/"
-    } else {
-      return environment.previousUrl
-    }
-  }
+  readonly getPreviousUrl = getPreviousUrl;
 }

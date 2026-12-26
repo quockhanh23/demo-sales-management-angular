@@ -43,15 +43,15 @@
             <span class="material-icons">shopping_bag</span>Sản phẩm đã chọn
           </h2>
         </div>
-        <div class="checkout-item" *ngFor="let pr of orderProductDetailDTOS; index as i">
+        <div class="cart-item" *ngFor="let pr of orderProductDetailDTOS; index as i; trackBy: trackById">
           <img class="thumb" alt="Lỗi ảnh" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
-          <div class="checkout-item-info">
-            <p class="checkout-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
+          <div class="cart-item-info">
+            <p class="cart-item-name" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</p>
             <span class="app-badge app-badge-danger" *ngIf="pr?.available === false">Ngừng bán</span>
             <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
             <div class="text-muted-app small">Số lượng đã đặt: {{pr?.totalQuantity}}</div>
           </div>
-          <div class="checkout-item-total">
+          <div class="cart-item-total">
             <span class="text-muted-app small">Tổng tiền sản phẩm</span>
             <span class="price-text">{{pr?.totalPrice | priceFormat}} VNĐ</span>
           </div>

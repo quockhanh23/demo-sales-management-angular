@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
 import {environment} from "../../../environments/environment";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
@@ -16,11 +17,12 @@ import {FormControl} from "@angular/forms";
 })
 export class CheckoutComponent implements OnInit {
 
+  readonly trackById = trackById;
+
   idUser?: any
   orderProductDetailDTOS?: ShoppingCartDetailDTO[]
   shoppingCartDTO?: ShoppingCartDTO
   idOrderProduct?: any
-  count = 0
   addressInUse?: Address
   messageError?: string
   orderSuccess = false
@@ -37,8 +39,11 @@ export class CheckoutComponent implements OnInit {
   ngOnInit(): void {
     if (this.idUser == null || this.idUser == '') return;
     this.getAllOrderByUser();
-    this.getAllProductsInCartByUser();
     this.getAddressInUse();
+  }
+
+  get count(): number {
+    return this.orderProductDetailDTOS?.length ?? 0;
   }
 
   /** Giỏ có sản phẩm ngừng bán thì không đặt hàng được, phải xóa sản phẩm đó trước */
@@ -59,14 +64,6 @@ export class CheckoutComponent implements OnInit {
       if (this.orderProductDetailDTOS != null && this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0]?.idOrderProduct
       }
-    })
-  }
-
-  getAllProductsInCartByUser() {
-    this.orderService.getAllProductsInCartByUser(this.idUser).subscribe(rs => {
-      this.count = rs
-    }, error => {
-      console.log("Lỗi getAllProductsInCartByUser: " + JSON.stringify(error))
     })
   }
 
@@ -92,14 +89,12 @@ export class CheckoutComponent implements OnInit {
     }, error => {
       this.isSubmitting = false;
       this.messageError = error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
-      console.log("Lỗi đặt hàng: " + JSON.stringify(error))
     })
   }
 
   removeFromCart(idOrderProductDetail: any) {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
       this.getAllOrderByUser();
-      this.getAllProductsInCartByUser();
     })
   }
 }

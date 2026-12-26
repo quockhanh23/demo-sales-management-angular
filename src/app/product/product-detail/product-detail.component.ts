@@ -1,18 +1,17 @@
 import {Component, OnInit} from '@angular/core';
+import {getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
 import {ActivatedRoute, Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
 import {CommentService} from "../../services/comment.service";
 import {Comment} from "../../models/comment";
 import {StarService} from "../../services/star.service";
-import {ProductRating} from "../../models/ProductRating";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
-import {environment} from "../../../environments/environment";
 import {OrderService} from "../../services/order.service";
 import {CommentDTO} from "../../models/comment-dto";
-import {whitespaceValidator} from "../../category/category-create/category-create.component";
+import {whitespaceValidator} from "../../shared/validators";
 import {ToastService} from "../../services/toast.service";
 
 @Component({
@@ -22,25 +21,18 @@ import {ToastService} from "../../services/toast.service";
 })
 export class ProductDetailComponent implements OnInit {
 
+  readonly trackById = trackById;
+
   product?: ProductDTO
   comments?: Comment[]
-  stars?: ProductRating[]
-  star?: ProductRating
-
-  stars1: number = 0
-  stars2: number = 0
-  stars3: number = 0
-  stars4: number = 0
-  stars5: number = 0
+  // starCounts[n] = số đánh giá n sao (n = 1..5)
+  starCounts = [0, 0, 0, 0, 0, 0]
   selected: any = -1
   rating: any
   check = false
-  created = false
   isLoading: boolean = true;
   fileDetail?: FileDetails
-  checkUploadImage = false
-  checkFile = false
-  file!: File;
+  uploading = false
   idProduct?: string | null
   idUser?: string | null
   role?: string | null
@@ -81,9 +73,8 @@ export class ProductDetailComponent implements OnInit {
       this.getAllStarByProductAndUser()
       this.getAllCommentByProduct()
     })
-    this.checkRoleAdmin();
+    this.isAdmin = this.role == "ROLE_ADMIN";
     this.getAllProductsInCartByUser();
-    this.selected = -1;
   }
 
   addToCart() {
@@ -96,8 +87,8 @@ export class ProductDetailComponent implements OnInit {
     }
     this.orderService.addToCart(this.idUser, productDto).subscribe(() => {
       this.toast.show("Thêm sản phẩm vào giỏ hàng thành công")
+      // Thêm vào giỏ không đổi tồn kho (kho chỉ trừ khi đặt hàng) nên không cần tải lại sản phẩm
       this.getAllProductsInCartByUser()
-      this.detailProduct();
     }, error => {
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
       this.toast.show(error?.error?.message ?? "Không thể thêm sản phẩm vào giỏ hàng")
@@ -111,10 +102,6 @@ export class ProductDetailComponent implements OnInit {
     })
   }
 
-  checkRoleAdmin() {
-    this.isAdmin = !(this.role == null || this.role == "" || this.role != "ROLE_ADMIN");
-  }
-
   openUpdateForm() {
     this.checkUpdateProduct = true;
   }
@@ -126,12 +113,14 @@ export class ProductDetailComponent implements OnInit {
   updateProduct() {
     let product = {
       productName: this.productForm.value.productName,
-      price: this.productForm.value.price,
+      // Bỏ dấu phẩy ngăn cách hàng nghìn (giống form tạo sản phẩm), backend chỉ nhận số
+      price: String(this.productForm.value.price ?? '').replace(/,/g, ''),
       quantity: this.productForm.value.quantity,
       description: this.productForm.value.description,
-      image: this.fileDetail?.filename
+      image: getUploadedImagePath(this.fileDetail)
     }
     this.productService.updateProduct(product, this.idProduct, this.idUser, "ACTIVE").subscribe(() => {
+      this.fileDetail = undefined
       this.detailProduct()
       this.checkUpdateProduct = false;
       this.toast.show("Cập nhật sản phẩm thành công")
@@ -142,15 +131,11 @@ export class ProductDetailComponent implements OnInit {
 
   getStarValue(value: any) {
     this.selected = value;
-    console.log("selected: " + value)
   }
 
   detailProduct() {
     this.productService.detailProduct(this.idProduct).subscribe(rs => {
       this.product = rs;
-      if (this.product?.imageUrl != null) {
-        this.checkUploadImage = true
-      }
       this.productForm = new FormGroup({
         productName: new FormControl(this.product.productName),
         price: new FormControl(this.product.price),
@@ -164,23 +149,19 @@ export class ProductDetailComponent implements OnInit {
     })
   }
 
+  // Chọn ảnh là tải lên luôn; chưa chọn ảnh thì backend giữ ảnh cũ
   selectFile(event: any) {
-    this.file = event.target.files.item(0);
-    if (this.file != null) {
-      this.checkFile = false;
-    }
-  }
-
-  uploadFile() {
-    if (this.file == null) {
-      this.checkFile = true;
-      return
-    }
-    this.uploadFileService.upload(this.file).subscribe(rs => {
+    const file: File | null = event.target.files.item(0);
+    if (file == null) return;
+    this.uploading = true;
+    this.fileDetail = undefined;
+    this.uploadFileService.upload(file).subscribe(rs => {
       this.fileDetail = rs
-      this.checkUploadImage = true
+      this.uploading = false
     }, error => {
-      console.log("Lỗi uploadFile: " + JSON.stringify(error))
+      this.uploading = false
+      event.target.value = ''
+      this.toast.show(error?.error?.message ?? "Không thể tải ảnh lên")
     })
   }
 
@@ -193,10 +174,8 @@ export class ProductDetailComponent implements OnInit {
     this.commentService.createComment(commentDTO).subscribe(() => {
       this.commentForm.reset({content: ''});
       this.getAllCommentByProduct()
-      if (this.selected != -1) this.createStar()
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể gửi bình luận")
-      console.log("Lỗi createComment: " + JSON.stringify(error))
     })
   }
 
@@ -210,9 +189,10 @@ export class ProductDetailComponent implements OnInit {
 
   createStar() {
     this.starService.createProductRating(this.idProduct, this.idUser, this.selected).subscribe(() => {
-      this.created = true;
-      this.getAllStarByProduct(this.idProduct)
-      this.getAllStarByProductAndUser()
+      // Cập nhật ngay trên màn hình, không cần gọi lại 2 API đánh giá
+      this.rating = String(this.selected);
+      this.check = true;
+      this.starCounts[this.selected]++;
     }, error => {
       // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> bỏ chọn sao vì chưa được lưu
       this.selected = -1;
@@ -222,17 +202,14 @@ export class ProductDetailComponent implements OnInit {
 
   getAllStarByProductAndUser() {
     // Xóa đánh giá của sản phẩm trước (khi chuyển sang sản phẩm khác trên cùng trang)
-    this.star = undefined;
     this.rating = undefined;
     this.check = false;
     this.selected = -1;
     // Chưa đăng nhập thì không có đánh giá riêng, không gọi API (tránh lỗi 400 với idUser=null)
     if (this.idUser == null || this.idUser == '') return;
     this.starService.getAllStarByProductAndUser(this.idProduct, this.idUser).subscribe(rs => {
-      this.star = rs
-      this.rating = this.star?.numberOfRate
-      if (this.rating === '1' || this.rating === '2'
-        || this.rating === '3' || this.rating === '4' || this.rating === '5') this.check = true
+      this.rating = rs?.numberOfRate
+      this.check = ['1', '2', '3', '4', '5'].includes(this.rating)
     })
   }
 
@@ -244,37 +221,13 @@ export class ProductDetailComponent implements OnInit {
 
   getAllStarByProduct(id: any) {
     this.starService.getAllStarByProduct(id).subscribe(rs => {
-      this.stars = rs;
-      this.stars1 = 0;
-      this.stars2 = 0;
-      this.stars3 = 0;
-      this.stars4 = 0;
-      this.stars5 = 0;
-      for (let i = 0; i < this.stars.length; i++) {
-        if (this.stars[i].numberOfRate === '1') {
-          this.stars1 = this.stars1 + 1;
-        }
-        if (this.stars[i].numberOfRate === '2') {
-          this.stars2 = this.stars2 + 1;
-        }
-        if (this.stars[i].numberOfRate === '3') {
-          this.stars3 = this.stars3 + 1;
-        }
-        if (this.stars[i].numberOfRate === '4') {
-          this.stars4 = this.stars4 + 1;
-        }
-        if (this.stars[i].numberOfRate === '5') {
-          this.stars5 = this.stars5 + 1;
-        }
-      }
+      this.starCounts = [0, 0, 0, 0, 0, 0];
+      rs.forEach(s => {
+        const n = Number(s.numberOfRate);
+        if (n >= 1 && n <= 5) this.starCounts[n]++;
+      });
     })
   }
 
-  getPreviousUrl() {
-    if (environment.previousUrl == '') {
-      return "/"
-    } else {
-      return environment.previousUrl
-    }
-  }
+  readonly getPreviousUrl = getPreviousUrl;
 }

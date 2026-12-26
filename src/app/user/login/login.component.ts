@@ -1,10 +1,10 @@
 import {Component, OnInit} from '@angular/core';
+import {getPreviousUrl} from "../../shared/utils";
 import {UserService} from "../../services/user.service";
 import {User} from "../../models/user";
-import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
+import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {Router} from "@angular/router";
 import {switchMap} from "rxjs";
-import {environment} from "../../../environments/environment";
 
 @Component({
   selector: 'app-login',
@@ -17,14 +17,14 @@ export class LoginComponent implements OnInit {
   messageErrorLogin?: string;
 
   userForm: FormGroup = this.formBuilder.group({
-    username: new FormControl(''),
-    password: new FormControl(''),
+    username: new FormControl('', Validators.required),
+    password: new FormControl('', Validators.required),
   });
 
   constructor(private userService: UserService,
               private router: Router,
               private formBuilder: FormBuilder) {
-    environment.previousUrl = window.location.pathname;
+    // Không ghi đè previousUrl ở đây: lúc này URL đã là /login, ghi đè thì nút "Quay lại" luôn về trang chủ
   }
 
   ngOnInit(): void {
@@ -49,17 +49,5 @@ export class LoginComponent implements OnInit {
     })
   }
 
-  reload() {
-    setTimeout(() => {
-      window.location.reload()
-    }, 50)
-  }
-
-  getPreviousUrl() {
-    if (environment.previousUrl == '' || environment.previousUrl == "/login") {
-      return "/"
-    } else {
-      return environment.previousUrl
-    }
-  }
+  readonly getPreviousUrl = getPreviousUrl;
 }

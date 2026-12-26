@@ -25,13 +25,13 @@ export class OrderService {
   }
 
   increaseProduct(idUser: any, idProduct: any): Observable<any> {
-    return this.http.get<ProductDTO>(API_URL +
-      `/increase-product?idUser=${idUser}&idProduct=${idProduct}`)
+    return this.http.put<any>(API_URL +
+      `/increase-product?idUser=${idUser}&idProduct=${idProduct}`, {})
   }
 
   decreaseProduct(idUser: any, idProduct: any): Observable<any> {
-    return this.http.get<ProductDTO>(API_URL +
-      `/decrease-product?idUser=${idUser}&idProduct=${idProduct}`)
+    return this.http.put<any>(API_URL +
+      `/decrease-product?idUser=${idUser}&idProduct=${idProduct}`, {})
   }
 
   getAllProductsInCartByUser(idUser: any): Observable<any> {

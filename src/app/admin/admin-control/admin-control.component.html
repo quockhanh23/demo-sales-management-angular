@@ -38,7 +38,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr *ngFor="let user of userDTOS; index as i">
+        <tr *ngFor="let user of userDTOS; index as i; trackBy: trackById">
           <td class="text-muted-app">{{i + 1}}</td>
           <td>
             <div class="user-cell">

@@ -1,13 +1,13 @@
 import {Component, OnInit} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
-import {UserService} from "../../services/user.service";
 import {Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
 import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
-import {whitespaceValidator} from "../../category/category-create/category-create.component";
+import {whitespaceValidator} from "../../shared/validators";
+import {getUploadedImagePath} from "../../shared/utils";
 
 /** Khớp với spring.servlet.multipart.max-file-size của backend */
 const MAX_IMAGE_SIZE = 1024 * 1024;
@@ -22,8 +22,6 @@ export class ProductCreateComponent implements OnInit {
   categories?: Category[]
   fileDetail?: FileDetails
   created = false
-  checkUploadImage = false
-  checkFile = false
   uploadSuccess = false
   uploading = false
   uploadError?: string
@@ -40,8 +38,7 @@ export class ProductCreateComponent implements OnInit {
     idCategory: new FormControl(null, [Validators.required,])
   });
 
-  constructor(private userService: UserService,
-              private productService: ProductService,
+  constructor(private productService: ProductService,
               private uploadFileService: UploadFileService,
               private categoryService: CategoryService,
               private router: Router,
@@ -50,40 +47,26 @@ export class ProductCreateComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.checkFile = false;
     this.uploadSuccess = false;
     this.getAllCategory();
   }
 
   getAllCategory() {
-    let categories = localStorage.getItem("categories")
-    if (categories) {
-      this.categories = JSON.parse(categories);
-    } else {
-      this.categoryService.getAllCategory().subscribe(rs => {
-        this.categories = rs;
-        if (this.categories != null && this.categories?.length > 0) {
-          localStorage.setItem("categories", JSON.stringify(this.categories));
-        }
-      })
-    }
+    // Luôn lấy từ server để thấy cả danh mục vừa được thêm
+    this.categoryService.getAllCategory().subscribe(rs => {
+      this.categories = rs;
+    })
   }
 
   createProduct() {
     this.messageCreateError = undefined
-    let filename
-    if (this.fileDetail != undefined) {
-      let index = this.fileDetail.toString().indexOf("src")
-      filename = this.fileDetail.toString().substring(index)
-      console.log("nameFile: " + filename)
-    }
     let price = String(this.productForm.value.price ?? '').replace(/,/g, '');
     let product = {
       productName: this.productForm.value.productName,
       price: price,
       quantity: this.productForm.value.quantity,
       description: this.productForm.value.description,
-      image: filename,
+      image: getUploadedImagePath(this.fileDetail),
       idCategory: this.productForm.value.idCategory,
     }
     this.productService.createProduct(product, this.idUser).subscribe(() => {
@@ -96,7 +79,6 @@ export class ProductCreateComponent implements OnInit {
     }, error => {
       // Giữ ảnh đã upload để người dùng sửa thông tin rồi bấm tạo lại được
       this.messageCreateError = error?.error?.message ?? "Tạo sản phẩm thất bại, vui lòng thử lại"
-      console.log("lỗi createProduct:" + JSON.stringify(error))
     })
   }
 
@@ -119,8 +101,6 @@ export class ProductCreateComponent implements OnInit {
       this.fileUrl = e.target?.result;
     };
     reader.readAsDataURL(file);
-    this.checkFile = false;
-    this.checkUploadImage = true
     this.uploadFile(file);
   }
 

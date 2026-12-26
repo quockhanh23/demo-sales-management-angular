@@ -28,7 +28,7 @@
           <span class="app-badge app-badge-primary">{{count}} sản phẩm</span>
         </div>
 
-        <div class="cart-item" *ngFor="let pr of orderProductDetailDTOS; index as i">
+        <div class="cart-item" *ngFor="let pr of orderProductDetailDTOS; index as i; trackBy: trackById">
           <img class="thumb" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback [alt]="pr?.productName">
 
           <div class="cart-item-info">
@@ -95,7 +95,7 @@
           <div *ngIf="hasUnavailableProduct" class="alert alert-danger mt-3 mb-3" role="alert">
             Giỏ hàng có sản phẩm đã ngừng bán, vui lòng xóa sản phẩm đó để đặt hàng.
           </div>
-          <button *ngIf="count != 0" [disabled]="hasUnavailableProduct" [routerLink]="['/checkout', idOrderProduct]" type="button"
+          <button *ngIf="count != 0" [disabled]="hasUnavailableProduct" routerLink="/checkout" type="button"
                   class="btn btn-primary w-100">
             <span class="material-icons">shopping_cart_checkout</span>Đặt hàng ngay
           </button>

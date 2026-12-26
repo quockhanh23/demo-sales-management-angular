@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {trackById} from "../../shared/utils";
 import {AdminService} from "../../services/admin.service";
 import {ToastService} from "../../services/toast.service";
 import {UserDTO} from "../../models/user-dto";
@@ -9,6 +10,8 @@ import {UserDTO} from "../../models/user-dto";
   styleUrls: ['./admin-control.component.css']
 })
 export class AdminControlComponent implements OnInit {
+
+  readonly trackById = trackById;
 
   userDTOS?: UserDTO[]
   idUser: any
