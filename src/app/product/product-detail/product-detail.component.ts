@@ -11,8 +11,10 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {OrderService} from "../../services/order.service";
 import {CommentDTO} from "../../models/comment-dto";
-import {whitespaceValidator} from "../../shared/validators";
+import {quantityValidators, whitespaceValidator} from "../../shared/validators";
 import {ToastService} from "../../services/toast.service";
+
+const QUANTITY_VALIDATORS = quantityValidators(0);
 
 @Component({
   selector: 'app-product-detail',
@@ -31,8 +33,13 @@ export class ProductDetailComponent implements OnInit {
   rating: any
   check = false
   isLoading: boolean = true;
+  messageLoadError?: string
+  file?: File
   fileDetail?: FileDetails
   uploading = false
+  isUpdating = false
+  isCommenting = false
+  isRating = false
   idProduct?: string | null
   idUser?: string | null
   role?: string | null
@@ -43,7 +50,7 @@ export class ProductDetailComponent implements OnInit {
   productForm: FormGroup = this.formBuilder.group({
     productName: new FormControl(''),
     price: new FormControl(''),
-    quantity: new FormControl(''),
+    quantity: new FormControl('', QUANTITY_VALIDATORS),
     image: new FormControl(''),
     description: new FormControl(''),
   });
@@ -108,23 +115,47 @@ export class ProductDetailComponent implements OnInit {
 
   closeUpdateForm() {
     this.checkUpdateProduct = false;
+    // Bỏ nội dung đã gõ và ảnh đã chọn, lần sửa sau bắt đầu lại từ dữ liệu đang có
+    this.clearSelectedFile();
+    this.initProductForm();
+  }
+
+  private clearSelectedFile() {
+    this.file = undefined;
+    this.fileDetail = undefined;
+    this.uploading = false;
+  }
+
+  private initProductForm() {
+    this.productForm = new FormGroup({
+      productName: new FormControl(this.product?.productName),
+      price: new FormControl(this.product?.price),
+      quantity: new FormControl(this.product?.quantity, QUANTITY_VALIDATORS),
+      image: new FormControl(this.product?.imageUrl),
+      description: new FormControl(this.product?.description),
+    });
   }
 
   updateProduct() {
+    if (this.isUpdating || this.productForm.invalid) return;
+    this.isUpdating = true;
     let product = {
       productName: this.productForm.value.productName,
       // Bỏ dấu phẩy ngăn cách hàng nghìn (giống form tạo sản phẩm), backend chỉ nhận số
       price: String(this.productForm.value.price ?? '').replace(/,/g, ''),
       quantity: this.productForm.value.quantity,
+      originalQuantity: this.product?.quantity,
       description: this.productForm.value.description,
       image: getUploadedImagePath(this.fileDetail)
     }
     this.productService.updateProduct(product, this.idProduct, this.idUser, "ACTIVE").subscribe(() => {
-      this.fileDetail = undefined
+      this.isUpdating = false
+      this.clearSelectedFile();
       this.detailProduct()
       this.checkUpdateProduct = false;
       this.toast.show("Cập nhật sản phẩm thành công")
     }, error => {
+      this.isUpdating = false
       this.toast.show(error?.error?.message ?? "Không thể cập nhật sản phẩm")
     })
   }
@@ -136,15 +167,13 @@ export class ProductDetailComponent implements OnInit {
   detailProduct() {
     this.productService.detailProduct(this.idProduct).subscribe(rs => {
       this.product = rs;
-      this.productForm = new FormGroup({
-        productName: new FormControl(this.product.productName),
-        price: new FormControl(this.product.price),
-        quantity: new FormControl(this.product.quantity),
-        image: new FormControl(this.product.imageUrl),
-        description: new FormControl(this.product.description),
-      });
+      this.messageLoadError = undefined;
+      this.initProductForm();
       this.isLoading = false;
-    }, () => {
+    }, error => {
+      // Sản phẩm không tồn tại / đã xoá, hoặc không kết nối được server
+      this.product = undefined;
+      this.messageLoadError = error?.error?.message ?? "Không thể tải sản phẩm, vui lòng thử lại";
       this.isLoading = false;
     })
   }
@@ -152,13 +181,16 @@ export class ProductDetailComponent implements OnInit {
   // Chọn ảnh là tải lên luôn; chưa chọn ảnh thì backend giữ ảnh cũ
   selectFile(event: any) {
     const file: File | null = event.target.files.item(0);
+    this.clearSelectedFile();
     if (file == null) return;
+    this.file = file;
     this.uploading = true;
-    this.fileDetail = undefined;
     this.uploadFileService.upload(file).subscribe(rs => {
+      if (file !== this.file) return; // đã huỷ hoặc chọn ảnh khác trong lúc chờ
       this.fileDetail = rs
       this.uploading = false
     }, error => {
+      if (file !== this.file) return;
       this.uploading = false
       event.target.value = ''
       this.toast.show(error?.error?.message ?? "Không thể tải ảnh lên")
@@ -166,15 +198,19 @@ export class ProductDetailComponent implements OnInit {
   }
 
   createComment() {
+    if (this.isCommenting) return;
+    this.isCommenting = true;
     let commentDTO = {
       content: this.commentForm.value.content,
       idUser: this.idUser,
       idProduct: this.idProduct
     } as CommentDTO
     this.commentService.createComment(commentDTO).subscribe(() => {
+      this.isCommenting = false;
       this.commentForm.reset({content: ''});
       this.getAllCommentByProduct()
     }, error => {
+      this.isCommenting = false;
       this.toast.show(error?.error?.message ?? "Không thể gửi bình luận")
     })
   }
@@ -188,12 +224,16 @@ export class ProductDetailComponent implements OnInit {
   }
 
   createStar() {
+    if (this.isRating) return;
+    this.isRating = true;
     this.starService.createProductRating(this.idProduct, this.idUser, this.selected).subscribe(() => {
+      this.isRating = false;
       // Cập nhật ngay trên màn hình, không cần gọi lại 2 API đánh giá
       this.rating = String(this.selected);
       this.check = true;
       this.starCounts[this.selected]++;
     }, error => {
+      this.isRating = false;
       // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> bỏ chọn sao vì chưa được lưu
       this.selected = -1;
       this.toast.show(error?.error?.message ?? "Không thể gửi đánh giá")

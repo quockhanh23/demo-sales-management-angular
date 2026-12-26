@@ -65,10 +65,10 @@
           </td>
         </tr>
 
-        <tr *ngIf="!userDTOS || userDTOS.length == 0">
+        <tr *ngIf="messageLoadError || userDTOS?.length == 0">
           <td colspan="7" class="empty-state">
             <span class="material-icons">people_outline</span>
-            <p class="mb-0">Chưa có người dùng nào.</p>
+            <p class="mb-0">{{messageLoadError ?? 'Chưa có người dùng nào.'}}</p>
           </td>
         </tr>
         </tbody>

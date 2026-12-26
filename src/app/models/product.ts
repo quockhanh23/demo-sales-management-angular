@@ -3,6 +3,8 @@ export interface Product {
   productName?: string;
   price?: string;
   quantity?: string;
+  /** Số lượng lúc mở form sửa, để backend phát hiện tồn kho đã thay đổi */
+  originalQuantity?: number;
   status?: string;
   isDelete?: boolean;
   image?: string;

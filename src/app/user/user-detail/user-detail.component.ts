@@ -26,16 +26,19 @@ export class UserDetailComponent implements OnInit {
   user?: User
   address?: Address[]
   orderPayments?: OrderPayment[]
+  selectedOrderStatus = ''
   idUser: any
   // Tab đang mở: profile | order | password | address
   tab = 'profile';
   newAddress = false;
+  isCreatingAddress = false;
   responseDataProvince?: Province[]
   responseDataDistrict?: District[]
   responseDataWards?: Ward[]
-  selectedProvince?: string
-  selectedDistrict?: string
-  selectedWard?: string
+  // '' = chưa chọn, khớp với dòng "Chọn ..." của ô select
+  selectedProvince = ''
+  selectedDistrict = ''
+  selectedWard = ''
   specificAddress = ''
   messageErrorChangePassword?: string
   messageErrorUpdateUser?: string
@@ -73,9 +76,13 @@ export class UserDetailComponent implements OnInit {
   }
 
   getAllOrderPayment(status: string) {
+    this.selectedOrderStatus = status;
     this.orderPaymentService.getAllOrderPaymentByIdUserAndOrderPaymentStatus
     (this.idUser, status).subscribe(rs => {
+      if (status !== this.selectedOrderStatus) return; // đã chuyển bộ lọc khác trong lúc chờ
       this.orderPayments = rs;
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải danh sách đơn hàng")
     })
   }
 
@@ -92,6 +99,7 @@ export class UserDetailComponent implements OnInit {
       confirmPassword: this.changePasswordForm.value.newPasswordConfirm,
     }
     this.userService.changePassword(changePasswordObject, this.idUser).subscribe(() => {
+      this.changePasswordForm.reset();
       this.successMessage = "Đổi mật khẩu thành công !"
       this.toast.show(this.successMessage);
       this.changeTab('profile');
@@ -109,6 +117,7 @@ export class UserDetailComponent implements OnInit {
       phone: this.userUpdateForm.value.phone,
     }
     this.userService.updateInformation(updateUser, this.idUser).subscribe(rs => {
+      this.userUpdateForm.reset({fullName: '', phone: ''});
       this.successMessage = "Cập nhật thông tin thành công !"
       this.toast.show(this.successMessage);
       this.changeTab('profile');
@@ -122,6 +131,8 @@ export class UserDetailComponent implements OnInit {
   selectAddress(idAddress: any) {
     this.addressService.selectAddress(this.idUser, idAddress).subscribe(() => {
       this.getAllAddressByUser(this.idUser)
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể chọn địa chỉ mặc định")
     })
   }
 
@@ -129,50 +140,65 @@ export class UserDetailComponent implements OnInit {
     if (this.idUser == null || this.idUser == "") return
     this.addressService.deleteAddress(this.idUser, idAddress).subscribe(() => {
       this.getAllAddressByUser(this.idUser)
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể xóa địa chỉ")
     })
   }
 
   getInformation(idUser: any) {
     this.userService.getInformation(idUser).subscribe(rs => {
       this.user = rs
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải thông tin tài khoản")
     })
   }
 
   getAllAddressByUser(idUser: any) {
     this.addressService.getAllAddressByUser(idUser).subscribe(rs => {
       this.address = rs
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải danh sách địa chỉ")
     })
   }
 
   getAllProvince() {
     this.addressService.getAllProvince().subscribe(rs => {
       this.responseDataProvince = rs;
+    }, () => {
+      this.toast.show("Không thể tải danh sách tỉnh/thành phố")
     })
   }
 
   getAllDistrictByIdProvince(provinceId: string | undefined = this.selectedProvince) {
     this.responseDataWards = undefined;
     this.responseDataDistrict = undefined;
-    this.selectedDistrict = undefined;
-    this.selectedWard = undefined;
+    this.selectedDistrict = '';
+    this.selectedWard = '';
     const id = provinceId;
     if (!id) return;
     this.addressService.getAllDistrictByIdProvince(id).subscribe(rs => {
+      if (id !== this.selectedProvince) return; // đã chọn tỉnh khác trong lúc chờ
       this.responseDataDistrict = rs.districts;
+    }, () => {
+      this.toast.show("Không thể tải danh sách quận/huyện")
     })
   }
 
   getAllWardsByIdDistrict(districtId: string | undefined = this.selectedDistrict) {
     this.responseDataWards = undefined;
-    this.selectedWard = undefined;
+    this.selectedWard = '';
     const id = districtId;
     if (!id) return;
     this.addressService.getAllWardsByIdDistrict(id).subscribe(rs => {
+      if (id !== this.selectedDistrict) return; // đã chọn huyện khác trong lúc chờ
       this.responseDataWards = rs.wards;
+    }, () => {
+      this.toast.show("Không thể tải danh sách phường/xã")
     })
   }
 
   createAddress() {
+    if (this.isCreatingAddress) return;
     this.messageErrorAddress = undefined;
     const provinceId = this.selectedProvince;
     const districtId = this.selectedDistrict;
@@ -196,11 +222,26 @@ export class UserDetailComponent implements OnInit {
       idUser: this.idUser
     };
 
+    this.isCreatingAddress = true;
     this.addressService.createAddress(this.idUser, addressRequest).subscribe(() => {
+      this.isCreatingAddress = false;
+      this.resetAddressForm();
+      this.closeNewAddress();
+      this.toast.show("Thêm địa chỉ thành công");
       this.getAllAddressByUser(this.idUser)
     }, error => {
+      this.isCreatingAddress = false;
       this.messageErrorAddress = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     })
+  }
+
+  private resetAddressForm() {
+    this.selectedProvince = '';
+    this.selectedDistrict = '';
+    this.selectedWard = '';
+    this.responseDataDistrict = undefined;
+    this.responseDataWards = undefined;
+    this.specificAddress = '';
   }
 
   changeTab(tab: string) {

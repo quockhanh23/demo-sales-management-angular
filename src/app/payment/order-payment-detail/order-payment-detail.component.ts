@@ -27,6 +27,7 @@ export class OrderPaymentDetailComponent implements OnInit {
   idUserLogin?: any
   role?: any
   idOrderPayment?: any
+  isUpdating = false
 
   constructor(private orderPaymentService: OrderPaymentService,
               private userService: UserService,
@@ -71,14 +72,15 @@ export class OrderPaymentDetailComponent implements OnInit {
   }
 
   updateStatusPayment(status: any) {
-    if (this.idOrderPayment == null) return;
-    this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status).subscribe(() => {
-      // Chỉ trạng thái và lịch sử thay đổi; người đặt, địa chỉ, sản phẩm giữ nguyên nên không tải lại
-      this.orderPaymentService.getDetailOrderPayment(this.idUserLogin, this.idOrderPayment).subscribe(rs => {
-        this.orderPayment = rs;
-      })
+    if (this.idOrderPayment == null || this.isUpdating) return;
+    this.isUpdating = true;
+    this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status).subscribe(rs => {
+      this.isUpdating = false;
+      // API trả về đơn đã cập nhật; người đặt, địa chỉ, sản phẩm giữ nguyên nên không tải lại
+      this.orderPayment = rs;
       this.getAllHistoryOfOrderPayment(this.idOrderPayment);
     }, error => {
+      this.isUpdating = false;
       this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái đơn hàng")
     })
   }
@@ -94,6 +96,8 @@ export class OrderPaymentDetailComponent implements OnInit {
         this.deliveryAddress = rs
       })
       this.getDetailShoppingCartById(this.orderPayment?.idShoppingCart);
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải đơn hàng")
     })
   }
 

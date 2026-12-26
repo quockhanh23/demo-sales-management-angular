@@ -6,7 +6,7 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
-import {whitespaceValidator} from "../../shared/validators";
+import {quantityValidators, whitespaceValidator} from "../../shared/validators";
 import {getUploadedImagePath} from "../../shared/utils";
 
 /** Khớp với spring.servlet.multipart.max-file-size của backend */
@@ -22,6 +22,7 @@ export class ProductCreateComponent implements OnInit {
   categories?: Category[]
   fileDetail?: FileDetails
   created = false
+  isSubmitting = false
   uploadSuccess = false
   uploading = false
   uploadError?: string
@@ -33,9 +34,9 @@ export class ProductCreateComponent implements OnInit {
   productForm: FormGroup = this.formBuilder.group({
     productName: new FormControl('', [Validators.required, whitespaceValidator()]),
     price: new FormControl('', [Validators.required, whitespaceValidator()]),
-    quantity: new FormControl('', [Validators.required, whitespaceValidator()]),
+    quantity: new FormControl('', quantityValidators(1)),
     description: new FormControl('', [Validators.required, whitespaceValidator()]),
-    idCategory: new FormControl(null, [Validators.required,])
+    idCategory: new FormControl('', [Validators.required,])
   });
 
   constructor(private productService: ProductService,
@@ -59,6 +60,8 @@ export class ProductCreateComponent implements OnInit {
   }
 
   createProduct() {
+    if (this.isSubmitting || this.created) return;
+    this.isSubmitting = true;
     this.messageCreateError = undefined
     let price = String(this.productForm.value.price ?? '').replace(/,/g, '');
     let product = {
@@ -70,6 +73,7 @@ export class ProductCreateComponent implements OnInit {
       idCategory: this.productForm.value.idCategory,
     }
     this.productService.createProduct(product, this.idUser).subscribe(() => {
+      this.isSubmitting = false;
       this.created = true
       this.file = undefined;
       this.fileDetail = undefined;
@@ -77,6 +81,7 @@ export class ProductCreateComponent implements OnInit {
         this.router.navigate(["/"]).then()
       }, 200)
     }, error => {
+      this.isSubmitting = false;
       // Giữ ảnh đã upload để người dùng sửa thông tin rồi bấm tạo lại được
       this.messageCreateError = error?.error?.message ?? "Tạo sản phẩm thất bại, vui lòng thử lại"
     })

@@ -14,6 +14,7 @@ import {whitespaceValidator} from "../../shared/validators";
 export class RegisterComponent implements OnInit {
 
   messageErrorRegister?: string
+  isSubmitting = false
   userForm: FormGroup = this.formBuilder.group({
     username: new FormControl('', [Validators.required, whitespaceValidator()]),
     password: new FormControl('', [Validators.required, whitespaceValidator()]),
@@ -32,6 +33,7 @@ export class RegisterComponent implements OnInit {
   }
 
   register() {
+    if (this.isSubmitting) return;
     if (this.userForm.value.password !== this.userForm.value.confirmPassword) {
       this.messageErrorRegister = "Mật khẩu xác nhận không khớp"
       return
@@ -45,10 +47,12 @@ export class RegisterComponent implements OnInit {
     userRequest.pin = this.userForm.value.pin
     userRequest.fullName = this.userForm.value.fullName
 
+    this.isSubmitting = true
     this.userService.register(userRequest).subscribe(() => {
       alert("Đăng ký thành công chuyển đến trang đăng nhâp")
       this.router.navigate(["/login"]).then();
     }, errorObject => {
+      this.isSubmitting = false
       this.messageErrorRegister = errorObject?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     })
   }

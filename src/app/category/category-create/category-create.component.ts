@@ -17,6 +17,7 @@ export class CategoryCreateComponent implements OnInit {
 
   categories?: Category[]
   sizeOfList = false;
+  isSubmitting = false;
   categoryForm: FormGroup = this.formBuilder.group({
     content: new FormControl('', [Validators.required, whitespaceValidator()]),
   });
@@ -31,14 +32,18 @@ export class CategoryCreateComponent implements OnInit {
   }
 
   createCategory() {
+    if (this.isSubmitting) return;
+    this.isSubmitting = true;
     let category = {
       content: this.categoryForm.value.content,
     }
     this.categoryService.createCategory(category, localStorage.getItem("id")).subscribe(() => {
+      this.isSubmitting = false;
       this.categoryForm.reset({content: ''});
       this.toast.show("Thêm loại sản phẩm thành công")
       this.getAllCategory();
     }, error => {
+      this.isSubmitting = false;
       this.toast.show(error?.error?.message ?? "Không thể thêm loại sản phẩm")
     })
   };

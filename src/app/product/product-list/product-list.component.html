@@ -54,6 +54,14 @@
     </div>
   </div>
 
+  <div class="app-card empty-state" *ngIf="messageLoadError">
+    <span class="material-icons">cloud_off</span>
+    <h5>{{messageLoadError}}</h5>
+    <button type="button" class="btn btn-primary" (click)="getAllProduct(currentPage, pageSize)">
+      <span class="material-icons">refresh</span>Thử lại
+    </button>
+  </div>
+
   <div class="app-card empty-state" *ngIf="products?.length == 0">
     <img src="assets/image/empty.png" alt="Không có sản phẩm">
     <h5>Không có sản phẩm</h5>

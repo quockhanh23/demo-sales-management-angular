@@ -98,7 +98,7 @@
         <label for="notification" class="form-check-label">Cho phép gửi thông báo</label>
       </div>
 
-      <button [disabled]="!userForm.valid" class="btn btn-primary w-100" type="submit">
+      <button [disabled]="!userForm.valid || isSubmitting" class="btn btn-primary w-100" type="submit">
         <span class="material-icons">person_add</span>
         Đăng ký tài khoản
       </button>

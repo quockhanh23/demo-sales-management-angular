@@ -15,6 +15,7 @@ export class AdminControlComponent implements OnInit {
 
   userDTOS?: UserDTO[]
   idUser: any
+  messageLoadError?: string
   constructor(private adminService: AdminService,
               private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
@@ -27,7 +28,11 @@ export class AdminControlComponent implements OnInit {
 
   getAllUser() {
     this.adminService.getAllUser(this.idUser).subscribe(result => {
+      this.messageLoadError = undefined;
       this.userDTOS = result
+    }, error => {
+      this.userDTOS = undefined;
+      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách người dùng, vui lòng thử lại";
     })
   }
 

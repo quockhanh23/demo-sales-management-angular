@@ -16,6 +16,7 @@ export class AdminControlOrderComponent implements OnInit {
   orderPayments?: OrderPayment[]
   idUser: any
   selectedStatus = ''
+  messageLoadError?: string
   readonly statusFilters = [
     {value: '', label: 'Tất cả'},
     {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
@@ -39,7 +40,12 @@ export class AdminControlOrderComponent implements OnInit {
     this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus
     (this.idUser, status).subscribe(result => {
       if (status !== this.selectedStatus) return; // đã chuyển bộ lọc khác trong lúc chờ
+      this.messageLoadError = undefined;
       this.orderPayments = result;
+    }, error => {
+      if (status !== this.selectedStatus) return;
+      this.orderPayments = undefined;
+      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách đơn hàng, vui lòng thử lại";
     })
   }
 }

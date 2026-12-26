@@ -24,6 +24,9 @@ export class ProductListComponent implements OnInit {
   currentPage: number = 0;
   readonly pageSize = 8;
   isLoading: boolean = true;
+  messageLoadError?: string;
+  /** Số thứ tự lần tải gần nhất, để bỏ qua kết quả về chậm của lần tải trước */
+  private lastRequest = 0;
 
   searchForm: FormGroup = this.formBuilder.group({
     productName: new FormControl(''),
@@ -61,13 +64,19 @@ export class ProductListComponent implements OnInit {
   }
 
   getAllProduct(page: any, size: any) {
+    const request = ++this.lastRequest;
     const stock = this.searchForm.value.stock ?? '1';
     const productName = this.searchForm.value.productName ?? '';
     this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
+      if (request !== this.lastRequest) return;
+      this.messageLoadError = undefined;
       this.productDTOPage = rs
       this.products = rs.content;
       this.isLoading = false;
     }, error => {
+      if (request !== this.lastRequest) return;
+      this.products = undefined;
+      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách sản phẩm, vui lòng thử lại";
       this.isLoading = false;
     })
   }

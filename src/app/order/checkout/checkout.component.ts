@@ -9,6 +9,7 @@ import {AddressService} from "../../services/address.service";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {switchMap} from "rxjs";
 import {FormControl} from "@angular/forms";
+import {ToastService} from "../../services/toast.service";
 
 @Component({
   selector: 'app-checkout',
@@ -31,7 +32,8 @@ export class CheckoutComponent implements OnInit {
 
   constructor(private orderService: OrderService,
               private addressService: AddressService,
-              private orderPaymentService: OrderPaymentService) {
+              private orderPaymentService: OrderPaymentService,
+              private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
     environment.previousUrl = window.location.pathname;
   }
@@ -54,6 +56,8 @@ export class CheckoutComponent implements OnInit {
   getAddressInUse() {
     this.addressService.getAddressInUse(this.idUser).subscribe(rs => {
       this.addressInUse = rs
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải địa chỉ giao hàng")
     })
   }
 
@@ -64,6 +68,8 @@ export class CheckoutComponent implements OnInit {
       if (this.orderProductDetailDTOS != null && this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0]?.idOrderProduct
       }
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể tải giỏ hàng")
     })
   }
 
@@ -89,12 +95,16 @@ export class CheckoutComponent implements OnInit {
     }, error => {
       this.isSubmitting = false;
       this.messageError = error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
+      // Giá / tồn kho có thể vừa đổi: tải lại để khách thấy số tiền mới nhất
+      this.getAllOrderByUser();
     })
   }
 
   removeFromCart(idOrderProductDetail: any) {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
       this.getAllOrderByUser();
+    }, error => {
+      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
     })
   }
 }

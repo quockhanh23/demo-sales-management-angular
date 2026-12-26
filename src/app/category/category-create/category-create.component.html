@@ -71,7 +71,7 @@
         </div>
 
         <div class="app-card-footer">
-          <button [disabled]="!categoryForm.valid" class="btn btn-primary w-100" type="submit">
+          <button [disabled]="!categoryForm.valid || isSubmitting" class="btn btn-primary w-100" type="submit">
             <span class="material-icons">add</span>Thêm loại sản phẩm
           </button>
         </div>

@@ -40,7 +40,7 @@ export class LoginComponent implements OnInit {
     this.userService.login(user).pipe(
       switchMap(() => this.userService.findByUsername(user.username))
     ).subscribe(rs => {
-      localStorage.setItem("user", user.username)
+      localStorage.setItem("user", rs.username)
       localStorage.setItem("id", rs.id)
       localStorage.setItem("role", rs.role)
       this.router.navigate(["/"]).then();

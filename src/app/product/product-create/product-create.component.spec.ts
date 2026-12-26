@@ -34,10 +34,29 @@ describe('ProductCreateComponent', () => {
     expect(component.messageCreateError).toBe('Lỗi');
   });
 
+  it('should create only one product on double click and allow retry after an error', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.createProduct();
+    component.createProduct();
+    http.expectOne(r => r.url.includes('/create-product'))
+      .flush({message: 'Lỗi'}, {status: 400, statusText: 'Bad Request'});
+    component.createProduct();
+    http.expectOne(r => r.url.includes('/create-product'));
+    expect(component.isSubmitting).toBeTrue();
+  });
+
   it('should reject images larger than 1MB without uploading', () => {
     const file = new File([new Uint8Array(1024 * 1024 + 1)], 'big.png');
     component.selectFile({target: {files: {item: () => file}, value: 'big.png'}});
     TestBed.inject(HttpTestingController).expectNone(r => r.url.includes('/uploadInProject'));
     expect(component.uploadError).toContain('1MB');
+  });
+
+  it('should only accept a positive integer quantity', () => {
+    const quantity = component.productForm.get('quantity')!;
+    for (const [value, valid] of [['', false], [0, false], [1.9, false], [-1, false], [1, true]] as [any, boolean][]) {
+      quantity.setValue(value);
+      expect(quantity.valid).withContext(String(value)).toBe(valid);
+    }
   });
 });

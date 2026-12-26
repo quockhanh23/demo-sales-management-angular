@@ -287,7 +287,7 @@
                          [(ngModel)]="specificAddress">
                 </div>
 
-                <button (click)="createAddress()" type="button" class="btn btn-primary w-100">
+                <button (click)="createAddress()" [disabled]="isCreatingAddress" type="button" class="btn btn-primary w-100">
                   <span class="material-icons">add_location_alt</span>Thêm địa chỉ
                 </button>
               </div>

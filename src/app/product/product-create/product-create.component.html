@@ -70,7 +70,11 @@
         <div class="col-md-6 mb-3">
           <label class="form-label" for="quantity">Số lượng <span class="required">*</span></label>
           <input id="quantity" type="number" formControlName="quantity" class="form-control"
-                 placeholder="Nhập số lượng...">
+                 placeholder="Nhập số lượng..." min="1" step="1">
+          <div class="form-hint text-danger"
+               *ngIf="productForm.get('quantity')?.dirty && productForm.get('quantity')?.invalid">
+            Số lượng phải là số nguyên lớn hơn 0
+          </div>
         </div>
 
         <div class="col-md-6 mb-3">
@@ -99,7 +103,7 @@
 
     <div class="app-card-footer">
       <a class="btn btn-light" [routerLink]="['/']">Hủy</a>
-      <button [disabled]="!productForm.valid || !uploadSuccess || uploading || created" class="btn btn-primary" type="submit">
+      <button [disabled]="!productForm.valid || !uploadSuccess || uploading || isSubmitting || created" class="btn btn-primary" type="submit">
         <span class="material-icons">add</span>Thêm mới sản phẩm
       </button>
     </div>
