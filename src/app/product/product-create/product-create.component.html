@@ -83,11 +83,17 @@
             <option value="" disabled selected>-- Chọn thể loại --</option>
             <option *ngFor="let ca of categories" [value]="ca?.id">{{ ca?.content }}</option>
           </select>
+          <div class="form-hint text-danger" *ngIf="categoryLoadError">
+            {{ categoryLoadError }}. <span class="link-app" (click)="getAllCategory()">Thử lại</span>
+          </div>
+          <div class="form-hint" *ngIf="categories?.length === 0">
+            Chưa có thể loại nào. <a class="link-app" [routerLink]="['/createCategory']">Thêm thể loại</a>
+          </div>
         </div>
 
         <div class="col-md-6 mb-3">
           <span class="form-label d-block">Ảnh sản phẩm <span class="required">*</span></span>
-          <input type="file" (change)="selectFile($event)" id="actual-btn" accept="image/*" hidden>
+          <input type="file" (change)="selectFile($event)" id="actual-btn" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
           <label for="actual-btn" class="upload-label">
             <img *ngIf="file != null" [src]="fileUrl" class="upload-preview" alt="Ảnh sản phẩm">
             <span *ngIf="file == null" class="material-icons upload-icon">cloud_upload</span>

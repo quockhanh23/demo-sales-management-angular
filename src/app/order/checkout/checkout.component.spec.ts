@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {CheckoutComponent} from './checkout.component';
+import {HttpTestingController} from '@angular/common/http/testing';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('CheckoutComponent', () => {
@@ -20,5 +21,38 @@ describe('CheckoutComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should ask for an address only after knowing there is none', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    const text = () => { fixture.detectChanges(); return fixture.nativeElement.textContent; };
+    component.getAddressInUse();
+    expect(text()).not.toContain('Bạn phải thêm địa chỉ');
+    http.expectOne(r => r.url.includes('/get-address-in-use')).error(new ProgressEvent('error'));
+    expect(text()).toContain('Không thể tải địa chỉ giao hàng');
+    expect(text()).not.toContain('Bạn phải thêm địa chỉ');
+    component.getAddressInUse();
+    http.expectOne(r => r.url.includes('/get-address-in-use')).flush(null);
+    expect(text()).toContain('Bạn phải thêm địa chỉ');
+  });
+
+  it('should clear the old order error after removing a product', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.messageError = 'Không thể đặt quá số lượng sản phẩm';
+    component.removeFromCart('1');
+    http.expectOne(r => r.url.includes('/remove-from-cart')).flush(null);
+    expect(component.messageError).toBeUndefined();
+  });
+
+  it('should not place an order when the cart exceeds the stock', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.idOrderProduct = '1';
+    component.addressInUse = {id: '1'};
+    component.orderProductDetailDTOS = [{quantity: '1', totalQuantity: '2', available: true}];
+    component.updateStatus();
+    http.expectNone(r => r.url.includes('/change-status'));
+    expect(component.isSubmitting).toBeFalse();
   });
 });

@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {trackById} from "../../shared/utils";
+import {getOverStockMessage, isOverStock, trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
 import {environment} from "../../../environments/environment";
@@ -14,11 +14,14 @@ import {ToastService} from "../../services/toast.service";
 export class OrderListComponent implements OnInit {
 
   readonly trackById = trackById;
+  readonly isOverStock = isOverStock;
+  readonly getOverStockMessage = getOverStockMessage;
 
   idUser: any
   orderProductDetailDTOS?: ShoppingCartDetailDTO[]
   idOrderProduct: any
   isLoading: boolean = true;
+  messageLoadError?: string
   showLoginModal = false;
   errorObject?: ErrorObject
   private lastRequest = 0;
@@ -45,6 +48,11 @@ export class OrderListComponent implements OnInit {
     return this.orderProductDetailDTOS?.some(item => item.available === false) ?? false;
   }
 
+  /** Giỏ có sản phẩm vượt tồn kho thì server cũng sẽ từ chối, nên báo trước khi đặt */
+  get hasOverStockProduct(): boolean {
+    return this.orderProductDetailDTOS?.some(isOverStock) ?? false;
+  }
+
   checkLogin() {
     this.showLoginModal = this.idUser == null || this.idUser == '';
   }
@@ -66,11 +74,15 @@ export class OrderListComponent implements OnInit {
       if (this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0].idOrderProduct
       }
+      this.messageLoadError = undefined;
       this.isLoading = false;
     }, error => {
       if (request !== this.lastRequest) return;
       this.isLoading = false;
-      this.toast.show(error?.error?.message ?? "Không thể tải giỏ hàng")
+      const message = error?.error?.message ?? "Không thể tải giỏ hàng, vui lòng thử lại";
+      // Đã có danh sách thì giữ lại và báo ngắn; chưa có thì hiện lỗi thay cho "giỏ hàng trống"
+      if (this.count > 0) this.toast.show(message);
+      else this.messageLoadError = message;
     })
   }
 

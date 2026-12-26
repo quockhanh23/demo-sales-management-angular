@@ -64,11 +64,6 @@
   opacity: .4;
 }
 
-.rating-readonly > label {
-  pointer-events: none;
-  cursor: default;
-}
-
 /* Thống kê sao */
 .star-row {
   display: flex;

@@ -20,6 +20,7 @@ const MAX_IMAGE_SIZE = 1024 * 1024;
 export class ProductCreateComponent implements OnInit {
 
   categories?: Category[]
+  categoryLoadError?: string
   fileDetail?: FileDetails
   created = false
   isSubmitting = false
@@ -56,6 +57,9 @@ export class ProductCreateComponent implements OnInit {
     // Luôn lấy từ server để thấy cả danh mục vừa được thêm
     this.categoryService.getAllCategory().subscribe(rs => {
       this.categories = rs;
+      this.categoryLoadError = undefined;
+    }, error => {
+      this.categoryLoadError = error?.error?.message ?? "Không thể tải danh sách thể loại";
     })
   }
 

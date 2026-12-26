@@ -29,7 +29,11 @@
               {{addressInUse.province}}, {{addressInUse.district}}, {{addressInUse.ward}}
             </p>
           </ng-container>
-          <div *ngIf="addressInUse == null" class="alert alert-danger mb-0" role="alert">
+          <div *ngIf="addressLoadError" class="alert alert-danger mb-0" role="alert">
+            {{addressLoadError}}
+            <span class="link-app" (click)="getAddressInUse()">Thử lại</span>
+          </div>
+          <div *ngIf="addressLoaded && addressInUse == null" class="alert alert-danger mb-0" role="alert">
             Bạn phải thêm địa chỉ giao hàng.
             <span class="link-app" [routerLink]="['/detailUser']">Nhấn vào đây để đến trang cá nhân</span>
           </div>
@@ -43,6 +47,12 @@
             <span class="material-icons">shopping_bag</span>Sản phẩm đã chọn
           </h2>
         </div>
+        <div class="app-card-body" *ngIf="cartLoadError">
+          <div class="alert alert-danger mb-0" role="alert">
+            {{cartLoadError}}
+            <span class="link-app" (click)="getAllOrderByUser()">Thử lại</span>
+          </div>
+        </div>
         <div class="cart-item" *ngFor="let pr of orderProductDetailDTOS; index as i; trackBy: trackById">
           <img class="thumb" alt="Lỗi ảnh" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
           <div class="cart-item-info">
@@ -50,6 +60,9 @@
             <span class="app-badge app-badge-danger" *ngIf="pr?.available === false">Ngừng bán</span>
             <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
             <div class="text-muted-app small">Số lượng đã đặt: {{pr?.totalQuantity}}</div>
+            <div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert" *ngIf="isOverStock(pr)">
+              {{getOverStockMessage(pr)}}
+            </div>
           </div>
           <div class="cart-item-total">
             <span class="text-muted-app small">Tổng tiền sản phẩm</span>
@@ -107,6 +120,10 @@
           <div *ngIf="hasUnavailableProduct" class="alert alert-danger mt-3 mb-3" role="alert">
             Giỏ hàng có sản phẩm đã ngừng bán, vui lòng xóa sản phẩm đó để đặt hàng.
           </div>
+          <div *ngIf="hasOverStockProduct" class="alert alert-danger mt-3 mb-3" role="alert">
+            Có sản phẩm vượt quá số lượng còn trong kho, vui lòng
+            <span class="link-app" [routerLink]="['/orderList']">điều chỉnh trong giỏ hàng</span> để đặt hàng.
+          </div>
           <div *ngIf="messageError != null" class="alert alert-danger mt-3 mb-0" role="alert">
             {{messageError}}
           </div>
@@ -114,7 +131,7 @@
           <button type="button" class="btn btn-primary w-100 mt-3"
                   *ngIf="count != 0 && addressInUse != null"
                   (click)="updateStatus()"
-                  [disabled]="isSubmitting || hasUnavailableProduct"
+                  [disabled]="isSubmitting || hasUnavailableProduct || hasOverStockProduct"
                   [style.opacity]="isSubmitting ? 0.6 : 1">
             <span class="material-icons">shopping_cart_checkout</span>Đặt hàng
           </button>

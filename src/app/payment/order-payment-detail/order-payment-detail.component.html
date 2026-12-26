@@ -15,7 +15,7 @@
           <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == orderPayment?.orderPaymentStatus">Đơn hàng trả về</span>
           <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đã giao hàng</span>
         </h1>
-        <p class="page-subtitle">Mã đơn hàng: {{orderPayment?.idShoppingCart}}</p>
+        <p class="page-subtitle" *ngIf="orderPayment">Mã đơn hàng: {{orderPayment.idShoppingCart}}</p>
       </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -36,7 +36,19 @@
     </div>
   </div>
 
-  <div class="row g-4 animate-bottom">
+  <div class="app-card empty-state" *ngIf="messageLoadError">
+    <span class="material-icons">receipt_long</span>
+    <h5>{{messageLoadError}}</h5>
+    <button type="button" class="btn btn-primary" (click)="getDetailOrderPayment(idOrderPayment)">
+      <span class="material-icons">refresh</span>Thử lại
+    </button>
+  </div>
+
+  <div *ngIf="!orderPayment && !messageLoadError" class="loader-wrap">
+    <div id="loader"></div>
+  </div>
+
+  <div class="row g-4 animate-bottom" *ngIf="orderPayment">
     <div class="col-lg-8">
       <!-- Thông tin đơn hàng -->
       <div class="app-card">
@@ -46,17 +58,17 @@
         <div class="app-card-body">
           <dl class="info-list">
             <dt>Mã đơn hàng</dt>
-            <dd class="text-break">{{orderPayment?.idShoppingCart}}</dd>
+            <dd class="text-break">{{orderPayment.idShoppingCart}}</dd>
             <dt>Tổng tiền đơn hàng</dt>
-            <dd><span class="price-text">{{orderPayment?.totalOrderAmount | priceFormat}} VNĐ</span></dd>
+            <dd><span class="price-text">{{orderPayment.totalOrderAmount | priceFormat}} VNĐ</span></dd>
             <dt>Ngày đặt hàng</dt>
-            <dd>{{orderPayment?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</dd>
+            <dd>{{orderPayment.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</dd>
             <dt>Phương thức giao hàng</dt>
-            <dd>{{orderPayment?.deliveryMethod}}</dd>
+            <dd>{{orderPayment.deliveryMethod}}</dd>
             <dt>Dự kiến ngày giao hàng</dt>
-            <dd>{{orderPayment?.estimatedDelivery | date:"dd/MM/yyyy"}}</dd>
+            <dd>{{orderPayment.estimatedDelivery | date:"dd/MM/yyyy"}}</dd>
             <dt>Ghi chú</dt>
-            <dd>{{orderPayment?.note}}</dd>
+            <dd>{{orderPayment.note}}</dd>
           </dl>
         </div>
       </div>
@@ -73,11 +85,11 @@
             <dt>Họ tên người đặt hàng</dt>
             <dd>{{userOrder?.fullName}}</dd>
             <dt>Địa chỉ giao hàng</dt>
-            <dd>
-              <span>{{deliveryAddress?.province}}, </span>
-              <span>{{deliveryAddress?.district}}, </span>
-              <span>{{deliveryAddress?.ward}}, </span>
-              <span>{{deliveryAddress?.address}}</span>
+            <dd *ngIf="deliveryAddress">
+              <span>{{deliveryAddress.province}}, </span>
+              <span>{{deliveryAddress.district}}, </span>
+              <span>{{deliveryAddress.ward}}, </span>
+              <span>{{deliveryAddress.address}}</span>
             </dd>
           </dl>
         </div>
@@ -103,7 +115,7 @@
               <td>
                 <div class="d-flex align-items-center gap-3">
                   <img class="thumb" alt="{{pr?.productName}}" [src]="pr?.imageUrl | imageUrl" loading="lazy" appImgFallback>
-                  <span class="link-app" [routerLink]="['/detailProduct', pr?.idProduct]">{{pr?.productName}}</span>
+                  <span class="link-app" [routerLink]="['/detailProduct', pr?.idProduct]" [queryParams]="{fromOrder: idOrderPayment}">{{pr?.productName}}</span>
                 </div>
               </td>
               <td class="text-end">{{pr?.price | priceFormat}}</td>

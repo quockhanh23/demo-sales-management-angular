@@ -6,4 +6,5 @@ export interface ProductDTO {
   imageUrl?: string;
   description?: string;
   outOfStock?: boolean
+  status?: string
 }

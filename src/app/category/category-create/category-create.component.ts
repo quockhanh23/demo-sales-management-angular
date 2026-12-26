@@ -16,6 +16,7 @@ export class CategoryCreateComponent implements OnInit {
   readonly trackById = trackById;
 
   categories?: Category[]
+  messageLoadError?: string
   sizeOfList = false;
   isSubmitting = false;
   categoryForm: FormGroup = this.formBuilder.group({
@@ -52,6 +53,9 @@ export class CategoryCreateComponent implements OnInit {
     this.categoryService.getAllCategory().subscribe(rs => {
       this.sizeOfList = rs.length < 5;
       this.categories = rs
+      this.messageLoadError = undefined;
+    }, error => {
+      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách loại sản phẩm, vui lòng thử lại";
     })
   }
 }

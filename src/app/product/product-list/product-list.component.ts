@@ -1,4 +1,5 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {ActivatedRoute, Router} from "@angular/router";
 import {trackById} from "../../shared/utils";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
@@ -13,7 +14,7 @@ import {ToastService} from "../../services/toast.service";
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.css']
 })
-export class ProductListComponent implements OnInit {
+export class ProductListComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
 
@@ -27,6 +28,10 @@ export class ProductListComponent implements OnInit {
   messageLoadError?: string;
   /** Số thứ tự lần tải gần nhất, để bỏ qua kết quả về chậm của lần tải trước */
   private lastRequest = 0;
+  /** Query params của danh sách đang hiển thị, để biết URL có đổi so với màn hình hay không */
+  private shownParams?: string;
+  /** Bộ lọc đang áp dụng. Chữ mới gõ mà chưa bấm Tìm thì chưa tính, để chuyển trang không nhảy sang từ khoá khác */
+  private filter = {productName: '', stock: '1'};
 
   searchForm: FormGroup = this.formBuilder.group({
     productName: new FormControl(''),
@@ -36,14 +41,39 @@ export class ProductListComponent implements OnInit {
   constructor(private productService: ProductService,
               private orderService: OrderService,
               private formBuilder: FormBuilder,
+              private router: Router,
+              private activatedRoute: ActivatedRoute,
               private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
-    environment.previousUrl = window.location.pathname;
   }
 
   ngOnInit(): void {
-    this.getAllProduct(this.currentPage, this.pageSize);
+    // Trang, từ khoá và bộ lọc nằm trên URL: mở lại, tải lại trang hay bấm Back đều giữ nguyên
+    this.activatedRoute.queryParamMap.subscribe(params => {
+      const page = Math.floor(Number(params.get('page')));
+      this.currentPage = page > 1 ? page - 1 : 0;
+      const stock = params.get('stock') == '0' ? '0' : '1';
+      const productName = params.get('productName') ?? '';
+      if (this.shownParams === JSON.stringify(this.toQueryParams(this.currentPage, productName, stock))) return;
+      this.searchForm.setValue({productName, stock});
+      this.filter = {productName, stock};
+      this.getAllProduct(this.currentPage, this.pageSize);
+    });
     this.getAllProductsInCartByUser()
+  }
+
+  ngOnDestroy(): void {
+    // Đã rời trang: bỏ kết quả về muộn, để không chuyển hướng người dùng quay lại danh sách
+    this.lastRequest++;
+  }
+
+  /** Giá trị mặc định để null cho URL gọn; số trang trên URL tính từ 1 */
+  private toQueryParams(page: number, productName: string, stock: string) {
+    return {
+      page: page > 0 ? page + 1 : null,
+      productName: productName || null,
+      stock: stock == '0' ? '0' : null,
+    };
   }
 
   get totalPages(): number {
@@ -60,15 +90,28 @@ export class ProductListComponent implements OnInit {
 
   /** Tìm kiếm / đổi bộ lọc: luôn quay về trang đầu */
   search() {
+    this.filter = {
+      productName: (this.searchForm.value.productName ?? '').trim(),
+      stock: this.searchForm.value.stock ?? '1',
+    };
     this.goToPage(0);
   }
 
   getAllProduct(page: any, size: any) {
     const request = ++this.lastRequest;
-    const stock = this.searchForm.value.stock ?? '1';
-    const productName = this.searchForm.value.productName ?? '';
+    const {productName, stock} = this.filter;
+    const queryParams = this.toQueryParams(page, productName, stock);
+    this.shownParams = JSON.stringify(queryParams);
+    environment.previousUrl = this.router.createUrlTree(['/'], {queryParams}).toString();
     this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
       if (request !== this.lastRequest) return;
+      // Trang không còn tồn tại (ví dụ sản phẩm vừa bán hết): về trang cuối
+      const totalPages = rs.page?.totalPages ?? 0;
+      if (page > 0 && page >= totalPages) {
+        // Thay URL hiện tại, nếu không bấm Back sẽ gặp lại trang không tồn tại và bị kẹt
+        this.goToPage(Math.max(totalPages - 1, 0), true);
+        return;
+      }
       this.messageLoadError = undefined;
       this.productDTOPage = rs
       this.products = rs.content;
@@ -109,9 +152,14 @@ export class ProductListComponent implements OnInit {
   }
 
   // Không bật isLoading ở đây: nếu bật thì cả trang (kể cả ô tìm kiếm) bị ẩn rồi tạo lại, ô tìm kiếm mất focus
-  private goToPage(page: number) {
+  private goToPage(page: number, replaceUrl = false) {
     this.currentPage = page;
     this.getAllProduct(page, this.pageSize);
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParams: JSON.parse(this.shownParams ?? '{}'),
+      replaceUrl,
+    }).then();
     window.scrollTo({top: 0, behavior: 'smooth'});
   }
 

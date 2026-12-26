@@ -32,4 +32,21 @@ describe('OrderPaymentDetailComponent', () => {
     expect(component.orderPayment?.orderPaymentStatus).toBe('ORDER_CONFIRM');
     expect(component.isUpdating).toBeFalse();
   });
+
+  it('should show an error with a retry button instead of empty fields when loading fails', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getDetailOrderPayment('9');
+    http.expectOne(r => r.url.includes('/get-detail-order-payment'))
+      .flush({message: 'Không tìm thấy Đơn hàng'}, {status: 400, statusText: 'Bad Request'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không tìm thấy Đơn hàng');
+    expect(fixture.nativeElement.textContent).toContain('Thử lại');
+    expect(fixture.nativeElement.textContent).not.toContain('Địa chỉ giao hàng');
+    component.getDetailOrderPayment('9');
+    http.expectOne(r => r.url.includes('/get-detail-order-payment')).flush({id: '9', idUser: '1', idAddress: '1'});
+    fixture.detectChanges();
+    expect(component.messageLoadError).toBeUndefined();
+    expect(fixture.nativeElement.textContent).toContain('Địa chỉ giao hàng');
+  });
 });

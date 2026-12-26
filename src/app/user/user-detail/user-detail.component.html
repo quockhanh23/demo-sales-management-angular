@@ -155,6 +155,15 @@
                 <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="link-app text-nowrap">Xem chi tiết</a>
               </td>
             </tr>
+            <tr *ngIf="messageOrdersError">
+              <td colspan="6" class="empty-state">
+                <span class="material-icons d-block mx-auto">cloud_off</span>
+                <p>{{messageOrdersError}}</p>
+                <button type="button" class="btn btn-primary btn-sm" (click)="getAllOrderPayment(selectedOrderStatus)">
+                  <span class="material-icons">refresh</span>Thử lại
+                </button>
+              </td>
+            </tr>
             <tr *ngIf="orderPayments?.length == 0">
               <td colspan="6" class="empty-state">
                 <span class="material-icons d-block mx-auto">receipt_long</span>
@@ -193,7 +202,7 @@
                      placeholder="Nhập lại mật khẩu mới">
             </div>
 
-            <button [disabled]="!changePasswordForm.valid" class="btn btn-primary" type="submit">
+            <button [disabled]="!changePasswordForm.valid || isChangingPassword" class="btn btn-primary" type="submit">
               <span class="material-icons">key</span>Cập nhật mật khẩu
             </button>
           </form>
@@ -231,7 +240,7 @@
                           (click)="selectAddress(a?.id)">
                     <span class="material-icons">check</span>Thiết lập mặc định
                   </button>
-                  <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa địa chỉ"
+                  <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa địa chỉ" [disabled]="isDeletingAddress"
                           (click)="deleteAddress(a?.id)">
                     <span class="material-icons">delete</span>Xóa
                   </button>

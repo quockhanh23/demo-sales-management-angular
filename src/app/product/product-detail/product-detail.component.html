@@ -14,7 +14,7 @@
 <main class="page" *ngIf="!isLoading && !messageLoadError">
   <div class="page-header">
     <div class="page-header-left">
-      <a class="btn-back" [routerLink]="[getPreviousUrl()]" title="Quay lại">
+      <a class="btn-back" [routerLink]="backLink" [queryParams]="backQueryParams" title="Quay lại">
         <span class="material-icons">arrow_back</span>
       </a>
       <div>
@@ -44,23 +44,17 @@
 
         <div class="rating-box">
           <span class="form-label mb-0">Đánh giá của bạn</span>
-          <div class="rating" *ngIf="!check">
+          <a class="link-app small" *ngIf="idUser == null" [routerLink]="['/login']">Đăng nhập để đánh giá</a>
+          <div class="rating" *ngIf="idUser != null">
             <input type="radio" name="rating" value="5" id="5" [checked]="selected === 5" (click)="getStarValue(5)"><label for="5">☆</label>
             <input type="radio" name="rating" value="4" id="4" [checked]="selected === 4" (click)="getStarValue(4)"><label for="4">☆</label>
             <input type="radio" name="rating" value="3" id="3" [checked]="selected === 3" (click)="getStarValue(3)"><label for="3">☆</label>
             <input type="radio" name="rating" value="2" id="2" [checked]="selected === 2" (click)="getStarValue(2)"><label for="2">☆</label>
             <input type="radio" name="rating" value="1" id="1" [checked]="selected === 1" (click)="getStarValue(1)"><label for="1">☆</label>
           </div>
-          <div class="rating rating-readonly" *ngIf="check">
-            <input type="radio" name="rating" value="5" disabled [checked]="rating === '5' || selected === 5"><label for="5">☆</label>
-            <input type="radio" name="rating" value="4" disabled [checked]="rating === '4' || selected === 4"><label for="4">☆</label>
-            <input type="radio" name="rating" value="3" disabled [checked]="rating === '3' || selected === 3"><label for="3">☆</label>
-            <input type="radio" name="rating" value="2" disabled [checked]="rating === '2' || selected === 2"><label for="2">☆</label>
-            <input type="radio" name="rating" value="1" disabled [checked]="rating === '1' || selected === 1"><label for="1">☆</label>
-          </div>
-          <button type="button" class="btn btn-sm btn-primary mt-2" *ngIf="!check && selected != -1 && idUser != null"
+          <button type="button" class="btn btn-sm btn-primary mt-2" *ngIf="canSubmitRating"
                   [disabled]="isRating" (click)="createStar()">
-            <span class="material-icons">star</span>Gửi đánh giá
+            <span class="material-icons">star</span>{{check ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}}
           </button>
         </div>
       </div>
@@ -77,11 +71,18 @@
           <dd class="text-break">{{product?.description}}</dd>
         </dl>
 
-        <div class="mb-4" *ngIf="idUser != null">
-          <button type="button" class="btn btn-primary" *ngIf="product?.outOfStock == false"
+        <div class="mb-4">
+          <button type="button" class="btn btn-primary" *ngIf="idUser != null && product?.outOfStock == false && product?.status != 'INACTIVE'"
                   (click)="addToCart()">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ hàng
           </button>
+          <a class="btn btn-primary" [routerLink]="['/login']"
+             *ngIf="idUser == null && product?.outOfStock == false && product?.status != 'INACTIVE'">
+            <span class="material-icons">login</span>Đăng nhập để mua hàng
+          </a>
+          <span class="app-badge app-badge-danger" *ngIf="product?.status == 'INACTIVE'">Ngừng bán</span>
+          <span class="app-badge app-badge-danger"
+                *ngIf="product?.outOfStock == true && product?.status != 'INACTIVE'">Hết hàng</span>
         </div>
 
         <div class="stars-summary">
@@ -132,7 +133,7 @@
 
           <div class="mb-3">
             <label class="form-label" for="editImage">Ảnh mới (bỏ trống để giữ ảnh cũ)</label>
-            <input type="file" id="editImage" class="form-control" accept="image/*" (change)="selectFile($event)">
+            <input type="file" id="editImage" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" (change)="selectFile($event)">
             <div class="form-hint" *ngIf="uploading">Đang tải ảnh lên...</div>
             <div class="form-hint" *ngIf="fileDetail && !uploading">Đã tải ảnh lên</div>
           </div>
@@ -156,12 +157,15 @@
       <span class="app-badge app-badge-primary">{{comments?.length || 0}}</span>
     </div>
     <div class="app-card-body">
-      <form [formGroup]="commentForm" (ngSubmit)="createComment()" class="mb-4">
+      <p class="mb-4" *ngIf="idUser == null">
+        <a class="link-app" [routerLink]="['/login']">Đăng nhập</a> để viết bình luận.
+      </p>
+      <form *ngIf="idUser != null" [formGroup]="commentForm" (ngSubmit)="createComment()" class="mb-4">
         <textarea formControlName="content" class="form-control" id="w3review" name="w3review" rows="4" maxlength="500"
                   placeholder="Viết bình luận của bạn..."></textarea>
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
           <span class="form-hint mt-0">Tối đa 500 ký tự.</span>
-          <button [disabled]="!commentForm.valid || isCommenting" *ngIf="idUser != null" type="submit" class="btn btn-primary">
+          <button [disabled]="!commentForm.valid || isCommenting" type="submit" class="btn btn-primary">
             <span class="material-icons">send</span>Gửi bình luận
           </button>
         </div>
@@ -182,12 +186,20 @@
           <p class="comment-content">{{pr?.content}}</p>
         </div>
         <button type="button" class="btn btn-sm btn-outline-danger comment-delete"
-                *ngIf="idUser == pr?.user?.id" (click)="deleteComment(pr?.id)" title="Xóa bình luận">
+                *ngIf="idUser == pr?.user?.id" [disabled]="isDeletingComment" (click)="deleteComment(pr?.id)" title="Xóa bình luận">
           <span class="material-icons">delete</span>
         </button>
       </div>
 
-      <div class="empty-state py-4" *ngIf="!comments || comments.length === 0">
+      <div class="empty-state py-4" *ngIf="commentsLoadError">
+        <span class="material-icons">cloud_off</span>
+        <p>{{commentsLoadError}}</p>
+        <button type="button" class="btn btn-primary btn-sm" (click)="getAllCommentByProduct()">
+          <span class="material-icons">refresh</span>Thử lại
+        </button>
+      </div>
+
+      <div class="empty-state py-4" *ngIf="!commentsLoadError && comments?.length === 0">
         <span class="material-icons">chat_bubble_outline</span>
         <p class="mb-0">Chưa có bình luận nào</p>
       </div>

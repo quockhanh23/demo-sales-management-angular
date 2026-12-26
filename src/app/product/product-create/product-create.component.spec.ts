@@ -66,4 +66,13 @@ describe('ProductCreateComponent', () => {
     component.formatPrice();
     expect(price.value).toBe('123,456,789,012');
   });
+
+  it('should show an error when the categories cannot be loaded', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getAllCategory();
+    http.expectOne(r => r.url.includes('/get-all-category')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách thể loại');
+  });
 });

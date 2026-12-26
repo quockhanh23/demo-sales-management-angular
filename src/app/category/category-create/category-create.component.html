@@ -39,7 +39,16 @@
               <td class="fw-medium">{{ category?.content }}</td>
               <td class="text-muted-app">{{ category?.createdAt | date:"dd/MM/yyyy HH:mm:ss" }}</td>
             </tr>
-            <tr *ngIf="!categories || categories.length === 0">
+            <tr *ngIf="messageLoadError">
+              <td colspan="3" class="empty-state">
+                <span class="material-icons">cloud_off</span>
+                <p>{{ messageLoadError }}</p>
+                <button type="button" class="btn btn-primary btn-sm" (click)="getAllCategory()">
+                  <span class="material-icons">refresh</span>Thử lại
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!messageLoadError && categories?.length === 0">
               <td colspan="3" class="empty-state">
                 <span class="material-icons">inventory_2</span>
                 <p class="mb-0">Chưa có loại sản phẩm nào</p>

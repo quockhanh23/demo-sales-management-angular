@@ -36,8 +36,11 @@
             <span class="app-badge app-badge-danger" *ngIf="pr?.available === false">Ngừng bán</span>
             <div class="text-muted-app small">Đơn giá: {{pr?.price | priceFormat}} VNĐ</div>
             <div class="text-muted-app small">Số lượng sản phẩm đang có: {{pr?.quantity}}</div>
+            <div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert" *ngIf="isOverStock(pr)">
+              {{getOverStockMessage(pr)}}
+            </div>
             <div class="alert alert-danger py-2 px-3 mt-2 mb-0" role="alert"
-                 *ngIf="this.errorObject?.idProduct == pr?.idProduct && this.errorObject != null">
+                 *ngIf="!isOverStock(pr) && this.errorObject?.idProduct == pr?.idProduct && this.errorObject != null">
               {{this.errorObject.messageError}}
             </div>
           </div>
@@ -63,8 +66,17 @@
         </div>
       </div>
 
+      <!-- Không tải được giỏ hàng -->
+      <div class="app-card empty-state" *ngIf="messageLoadError">
+        <span class="material-icons">cloud_off</span>
+        <h5>{{messageLoadError}}</h5>
+        <button type="button" class="btn btn-primary" (click)="getAllOrderByUser()">
+          <span class="material-icons">refresh</span>Thử lại
+        </button>
+      </div>
+
       <!-- Giỏ hàng trống -->
-      <div class="app-card empty-state" *ngIf="count == 0">
+      <div class="app-card empty-state" *ngIf="count == 0 && !messageLoadError">
         <img src="assets/image/empty.png" alt="Giỏ hàng trống">
         <h5>Giỏ hàng của bạn đang trống</h5>
         <p>Hãy khám phá các sản phẩm và thêm vào giỏ hàng nhé!</p>
@@ -95,7 +107,10 @@
           <div *ngIf="hasUnavailableProduct" class="alert alert-danger mt-3 mb-3" role="alert">
             Giỏ hàng có sản phẩm đã ngừng bán, vui lòng xóa sản phẩm đó để đặt hàng.
           </div>
-          <button *ngIf="count != 0" [disabled]="hasUnavailableProduct" routerLink="/checkout" type="button"
+          <div *ngIf="hasOverStockProduct" class="alert alert-danger mt-3 mb-3" role="alert">
+            Có sản phẩm vượt quá số lượng còn trong kho, vui lòng điều chỉnh để đặt hàng.
+          </div>
+          <button *ngIf="count != 0" [disabled]="hasUnavailableProduct || hasOverStockProduct" routerLink="/checkout" type="button"
                   class="btn btn-primary w-100">
             <span class="material-icons">shopping_cart_checkout</span>Đặt hàng ngay
           </button>

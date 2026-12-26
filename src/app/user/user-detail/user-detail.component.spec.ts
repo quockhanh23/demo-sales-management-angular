@@ -62,4 +62,58 @@ describe('UserDetailComponent', () => {
     http.expectOne(r => r.url.includes('/change-password')).flush(null);
     expect(component.changePasswordForm.value.newPassword).toBeNull();
   });
+
+  it('should send only one change password request on double click', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.changePasswordForm.setValue({oldPassword: '123456', newPassword: '1234567', newPasswordConfirm: '1234567'});
+    component.toChangePassword();
+    component.toChangePassword();
+    http.expectOne(r => r.url.includes('/change-password')).flush({message: 'Sai'}, {status: 400, statusText: 'Bad Request'});
+    expect(component.isChangingPassword).toBeFalse();
+    component.tab = 'password';
+    component.changeTab('profile');
+    expect(component.messageErrorChangePassword).toBeUndefined();
+  });
+
+  it('should prefill the profile form and send only changed fields', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.user = {fullName: 'An', phone: '0123456789'} as any;
+    component.openUpdateUser();
+    expect(component.userUpdateForm.value).toEqual({fullName: 'An', phone: '0123456789'});
+    component.userUpdateForm.patchValue({phone: ''});
+    component.toUpdateUser();
+    expect(component.messageErrorUpdateUser).toBeDefined();
+    component.openUpdateUser();
+    expect(component.messageErrorUpdateUser).toBeUndefined();
+    component.userUpdateForm.patchValue({fullName: 'Bình'});
+    component.toUpdateUser();
+    const req = http.expectOne(r => r.url.includes('/update-information'));
+    expect(req.request.body).toEqual({fullName: 'Bình', phone: ''});
+  });
+
+  it('should show an error in the order tab when loading fails and recover on retry', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.changeTab('order');
+    http.expectOne(r => r.url.includes('/get-all-order-payment')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách đơn hàng');
+    component.getAllOrderPayment('');
+    http.expectOne(r => r.url.includes('/get-all-order-payment')).flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Không thể tải danh sách đơn hàng');
+    expect(fixture.nativeElement.textContent).toContain('Bạn chưa có đơn hàng nào');
+  });
+
+  it('should send one delete address request on double click', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.address = [{id: '1'}, {id: '2'}];
+    component.deleteAddress('1');
+    component.deleteAddress('1');
+    http.expectOne(r => r.url.includes('/delete-address')).flush(null);
+    expect(component.address?.map(a => a.id)).toEqual(['2']);
+    expect(component.isDeletingAddress).toBeFalse();
+  });
 });

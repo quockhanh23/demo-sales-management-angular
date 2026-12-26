@@ -27,11 +27,14 @@ export class UserDetailComponent implements OnInit {
   address?: Address[]
   orderPayments?: OrderPayment[]
   selectedOrderStatus = ''
+  messageOrdersError?: string
   idUser: any
   // Tab đang mở: profile | order | password | address
   tab = 'profile';
   newAddress = false;
   isCreatingAddress = false;
+  isChangingPassword = false;
+  isDeletingAddress = false;
   responseDataProvince?: Province[]
   responseDataDistrict?: District[]
   responseDataWards?: Ward[]
@@ -80,13 +83,18 @@ export class UserDetailComponent implements OnInit {
     this.orderPaymentService.getAllOrderPaymentByIdUserAndOrderPaymentStatus
     (this.idUser, status).subscribe(rs => {
       if (status !== this.selectedOrderStatus) return; // đã chuyển bộ lọc khác trong lúc chờ
+      this.messageOrdersError = undefined;
       this.orderPayments = rs;
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải danh sách đơn hàng")
+      if (status !== this.selectedOrderStatus) return;
+      this.orderPayments = undefined;
+      this.messageOrdersError = error?.error?.message ?? "Không thể tải danh sách đơn hàng, vui lòng thử lại";
     })
   }
 
   toChangePassword() {
+    // Bấm đúp: request sau sẽ báo "Mật khẩu cũ không đúng" dù đã đổi thành công
+    if (this.isChangingPassword) return;
     this.messageErrorChangePassword = undefined
     if (this.changePasswordForm.value.newPassword !== this.changePasswordForm.value.newPasswordConfirm) {
       this.messageErrorChangePassword = "Mật khẩu xác nhận không khớp"
@@ -98,23 +106,37 @@ export class UserDetailComponent implements OnInit {
       newPassword: this.changePasswordForm.value.newPassword,
       confirmPassword: this.changePasswordForm.value.newPasswordConfirm,
     }
+    this.isChangingPassword = true;
     this.userService.changePassword(changePasswordObject, this.idUser).subscribe(() => {
+      this.isChangingPassword = false;
       this.changePasswordForm.reset();
       this.successMessage = "Đổi mật khẩu thành công !"
       this.toast.show(this.successMessage);
       this.changeTab('profile');
     }, error => {
+      this.isChangingPassword = false;
       this.messageErrorChangePassword = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     })
   }
 
   toUpdateUser() {
     this.messageErrorUpdateUser = undefined
-    if (this.userUpdateForm.value.fullName == '' && this.userUpdateForm.value.phone == '') return;
     if (this.idUser == null || this.idUser == "") return
+    const fullName = (this.userUpdateForm.value.fullName ?? '').trim();
+    const phone = (this.userUpdateForm.value.phone ?? '').trim();
+    // Backend hiểu giá trị rỗng là "giữ nguyên", nên phải báo ở đây khi người dùng xoá trống ô đã có dữ liệu
+    if ((!fullName && this.user?.fullName) || (!phone && this.user?.phone)) {
+      this.messageErrorUpdateUser = "Họ tên và số điện thoại không được để trống"
+      return;
+    }
+    // Chỉ gửi ô có thay đổi
     let updateUser = {
-      fullName: this.userUpdateForm.value.fullName,
-      phone: this.userUpdateForm.value.phone,
+      fullName: fullName == this.user?.fullName ? '' : fullName,
+      phone: phone == this.user?.phone ? '' : phone,
+    }
+    if (!updateUser.fullName && !updateUser.phone) {
+      this.closeUpdateUser();
+      return;
     }
     this.userService.updateInformation(updateUser, this.idUser).subscribe(rs => {
       this.userUpdateForm.reset({fullName: '', phone: ''});
@@ -137,10 +159,15 @@ export class UserDetailComponent implements OnInit {
   }
 
   deleteAddress(idAddress: any) {
-    if (this.idUser == null || this.idUser == "") return
+    if (this.idUser == null || this.idUser == "" || this.isDeletingAddress) return
+    this.isDeletingAddress = true;
     this.addressService.deleteAddress(this.idUser, idAddress).subscribe(() => {
+      this.isDeletingAddress = false;
+      // Bỏ ngay khỏi màn hình để không bấm xóa lại được trong lúc tải lại
+      this.address = this.address?.filter(a => a.id !== idAddress);
       this.getAllAddressByUser(this.idUser)
     }, error => {
+      this.isDeletingAddress = false;
       this.toast.show(error?.error?.message ?? "Không thể xóa địa chỉ")
     })
   }
@@ -245,6 +272,7 @@ export class UserDetailComponent implements OnInit {
   }
 
   changeTab(tab: string) {
+    if (tab != this.tab) this.messageErrorChangePassword = undefined;
     this.tab = tab;
     // Lần đầu mở tab đơn hàng mới tải danh sách đơn
     if (tab == 'order' && this.orderPayments == null) this.getAllOrderPayment('');
@@ -261,6 +289,9 @@ export class UserDetailComponent implements OnInit {
   }
 
   openUpdateUser() {
+    // Luôn bắt đầu từ thông tin hiện tại, bỏ nội dung và lỗi của lần mở trước
+    this.userUpdateForm.reset({fullName: this.user?.fullName ?? '', phone: this.user?.phone ?? ''});
+    this.messageErrorUpdateUser = undefined;
     this.updateUser = true;
   }
 

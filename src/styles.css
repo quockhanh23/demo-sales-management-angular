@@ -178,12 +178,6 @@ a {
   margin-top: .25rem;
 }
 
-.form-error {
-  font-size: 13px;
-  color: var(--app-danger);
-  margin-top: .25rem;
-}
-
 .alert {
   border-radius: var(--app-radius-sm);
   font-size: 14px;
@@ -389,7 +383,7 @@ a {
 .app-badge-info { background: var(--app-info-soft); color: var(--app-info); }
 
 /* ---------- Giá ---------- */
-.price-text, .priceColor {
+.price-text {
   color: var(--app-danger);
   font-weight: 700;
 }
@@ -742,19 +736,6 @@ a {
 .empty-state h5 {
   color: var(--app-text);
   margin-bottom: 6px;
-}
-
-/* ---------- Tiện ích cũ (giữ tương thích) ---------- */
-.cursorTag {
-  cursor: pointer;
-}
-
-.hoverYellowColor {
-  transition: color .15s;
-}
-
-.hoverYellowColor:hover {
-  color: var(--app-accent) !important;
 }
 
 .text-muted-app {

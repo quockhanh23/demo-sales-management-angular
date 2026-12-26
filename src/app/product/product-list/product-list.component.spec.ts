@@ -2,6 +2,8 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {ProductListComponent} from './product-list.component';
 import {HttpTestingController} from '@angular/common/http/testing';
+import {Router} from '@angular/router';
+import {getPreviousQueryParams, getPreviousUrl} from '../../shared/utils';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('ProductListComponent', () => {
@@ -39,5 +41,63 @@ describe('ProductListComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách sản phẩm');
     expect(fixture.nativeElement.textContent).toContain('Thử lại');
+  });
+
+  it('should keep the page and keyword in the URL and restore them', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    http.expectOne(r => r.url.includes('/getAllProduct')).flush({content: [{id: '1'}], page: {totalPages: 3}});
+    component.searchForm.patchValue({productName: ' lego '});
+    component.search();
+    http.expectOne(r => r.url.includes('productName=lego&stock=1&page=0')).flush({content: [{id: '1'}], page: {totalPages: 3}});
+    component.nextPage();
+    http.expectOne(r => r.url.includes('productName=lego&stock=1&page=1')).flush({content: [{id: '2'}], page: {totalPages: 3}});
+    await fixture.whenStable();
+    expect(router.url).toBe('/?page=2&productName=lego');
+    expect(getPreviousUrl()).toBe('/');
+    expect(getPreviousQueryParams()).toEqual({page: '2', productName: 'lego'});
+    http.expectNone(r => r.url.includes('/getAllProduct'));
+
+    await router.navigateByUrl('/?page=3&stock=0');
+    http.expectOne(r => r.url.includes('productName=&stock=0&page=2'));
+    await router.navigateByUrl('/');
+    http.expectOne(r => r.url.includes('productName=&stock=1&page=0'));
+    expect(component.currentPage).toBe(0);
+  });
+
+  it('should go to the last page when the current page no longer exists', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getAllProduct(5, 8);
+    http.expectOne(r => r.url.includes('page=5')).flush({content: [], page: {totalPages: 2}});
+    http.expectOne(r => r.url.includes('page=1'));
+    expect(component.currentPage).toBe(1);
+  });
+
+  it('should not apply a keyword that was typed but not searched when changing page', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.includes('/getAllProduct')).flush({content: [{id: '1'}], page: {totalPages: 3}});
+    component.searchForm.patchValue({productName: 'lego'});
+    component.nextPage();
+    http.expectOne(r => r.url.includes('productName=&stock=1&page=1'));
+    expect(component.currentPage).toBe(1);
+    component.search();
+    http.expectOne(r => r.url.includes('productName=lego&stock=1&page=0'));
+  });
+
+  it('should replace the URL of a missing page and not redirect after leaving', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    http.match(() => true);
+    component.getAllProduct(5, 8);
+    http.expectOne(r => r.url.includes('page=5')).flush({content: [], page: {totalPages: 2}});
+    expect(navigate.calls.mostRecent().args[1]?.replaceUrl).toBeTrue();
+    http.match(() => true);
+    navigate.calls.reset();
+    component.getAllProduct(7, 8);
+    const late = http.expectOne(r => r.url.includes('page=7'));
+    fixture.destroy();
+    late.flush({content: [], page: {totalPages: 2}});
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

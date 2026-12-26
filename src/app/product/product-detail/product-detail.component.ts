@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
+import {getPreviousQueryParams, getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
 import {ActivatedRoute, Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
@@ -27,6 +27,7 @@ export class ProductDetailComponent implements OnInit {
 
   product?: ProductDTO
   comments?: Comment[]
+  commentsLoadError?: string
   // starCounts[n] = số đánh giá n sao (n = 1..5)
   starCounts = [0, 0, 0, 0, 0, 0]
   selected: any = -1
@@ -40,12 +41,16 @@ export class ProductDetailComponent implements OnInit {
   isUpdating = false
   isCommenting = false
   isRating = false
+  isDeletingComment = false
   idProduct?: string | null
   idUser?: string | null
   role?: string | null
   isAdmin?: boolean
   checkUpdateProduct = false
   countProductOfUser = 0
+  // Nút "Quay lại": mở từ chi tiết đơn thì về đúng đơn đó, còn lại về trang trước
+  backLink: any[] = [getPreviousUrl()]
+  backQueryParams: Record<string, string> = getPreviousQueryParams()
 
   productForm: FormGroup = this.formBuilder.group({
     productName: new FormControl(''),
@@ -70,6 +75,11 @@ export class ProductDetailComponent implements OnInit {
               private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
     this.role = localStorage.getItem("role")
+    const fromOrder = this.activatedRoute.snapshot.queryParamMap.get('fromOrder');
+    if (fromOrder) {
+      this.backLink = ['/orderPaymentDetail', fromOrder];
+      this.backQueryParams = {};
+    }
   }
 
   ngOnInit(): void {
@@ -216,11 +226,22 @@ export class ProductDetailComponent implements OnInit {
   }
 
   deleteComment(idComment: any) {
+    if (this.isDeletingComment) return;
+    this.isDeletingComment = true;
     this.commentService.deleteComment(idComment, this.idUser).subscribe(() => {
+      this.isDeletingComment = false;
+      // Bỏ ngay khỏi màn hình để không bấm xóa lại được trong lúc tải lại
+      this.comments = this.comments?.filter(c => c.id !== idComment);
       this.getAllCommentByProduct()
     }, error => {
+      this.isDeletingComment = false;
       this.toast.show(error?.error?.message ?? "Không thể xóa bình luận")
     })
+  }
+
+  /** Đã chọn sao và khác với số sao đã lưu thì mới cho gửi */
+  get canSubmitRating(): boolean {
+    return this.idUser != null && this.selected != -1 && !(this.check && this.selected === Number(this.rating));
   }
 
   createStar() {
@@ -229,13 +250,15 @@ export class ProductDetailComponent implements OnInit {
     this.starService.createProductRating(this.idProduct, this.idUser, this.selected).subscribe(() => {
       this.isRating = false;
       // Cập nhật ngay trên màn hình, không cần gọi lại 2 API đánh giá
+      // Đánh giá lại: bỏ lượt đếm của số sao cũ
+      if (this.check) this.starCounts[Number(this.rating)]--;
       this.rating = String(this.selected);
       this.check = true;
       this.starCounts[this.selected]++;
     }, error => {
       this.isRating = false;
-      // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> bỏ chọn sao vì chưa được lưu
-      this.selected = -1;
+      // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> trở về số sao đã lưu (chưa có thì bỏ chọn)
+      this.selected = this.check ? Number(this.rating) : -1;
       this.toast.show(error?.error?.message ?? "Không thể gửi đánh giá")
     })
   }
@@ -250,12 +273,16 @@ export class ProductDetailComponent implements OnInit {
     this.starService.getAllStarByProductAndUser(this.idProduct, this.idUser).subscribe(rs => {
       this.rating = rs?.numberOfRate
       this.check = ['1', '2', '3', '4', '5'].includes(this.rating)
+      if (this.check) this.selected = Number(this.rating);
     })
   }
 
   getAllCommentByProduct() {
     this.commentService.getAllCommentByProduct(this.idProduct).subscribe(rs => {
+      this.commentsLoadError = undefined;
       this.comments = rs;
+    }, error => {
+      this.commentsLoadError = error?.error?.message ?? "Không thể tải bình luận, vui lòng thử lại";
     })
   }
 
@@ -269,5 +296,4 @@ export class ProductDetailComponent implements OnInit {
     })
   }
 
-  readonly getPreviousUrl = getPreviousUrl;
 }

@@ -28,6 +28,7 @@ export class OrderPaymentDetailComponent implements OnInit {
   role?: any
   idOrderPayment?: any
   isUpdating = false
+  messageLoadError?: string
 
   constructor(private orderPaymentService: OrderPaymentService,
               private userService: UserService,
@@ -45,7 +46,6 @@ export class OrderPaymentDetailComponent implements OnInit {
       const idOrderPayment = rs.get('id')
       this.idOrderPayment = idOrderPayment
       this.getDetailOrderPayment(idOrderPayment);
-      this.getAllHistoryOfOrderPayment(idOrderPayment);
     })
   }
 
@@ -86,8 +86,11 @@ export class OrderPaymentDetailComponent implements OnInit {
   }
 
   getDetailOrderPayment(idOrderPayment: any) {
+    this.orderPayment = undefined;
+    this.messageLoadError = undefined;
     this.orderPaymentService.getDetailOrderPayment(this.idUserLogin, idOrderPayment).subscribe(rs => {
       this.orderPayment = rs;
+      this.getAllHistoryOfOrderPayment(idOrderPayment);
       this.userService.getInformation(this.orderPayment.idUser).subscribe(rs => {
         this.userOrder = rs
       }, error => {
@@ -101,7 +104,7 @@ export class OrderPaymentDetailComponent implements OnInit {
       })
       this.getDetailShoppingCartById(this.orderPayment?.idShoppingCart);
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải đơn hàng")
+      this.messageLoadError = error?.error?.message ?? "Không thể tải đơn hàng, vui lòng thử lại";
     })
   }
 

@@ -6,7 +6,7 @@
     </a>
 
     <nav class="main-nav">
-      <a class="nav-item" [routerLink]="['/']" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+      <a class="nav-item" [routerLink]="['/']" routerLinkActive="active" [routerLinkActiveOptions]="{paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored'}">
         <span class="material-icons">storefront</span><span class="nav-text">Sản phẩm</span>
       </a>
       <a *ngIf="username != null" class="nav-item" [routerLink]="['/orderList']" routerLinkActive="active">

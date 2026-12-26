@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {trackById} from "../../shared/utils";
+import {getOverStockMessage, isOverStock, trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
 import {environment} from "../../../environments/environment";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
@@ -19,12 +19,18 @@ import {ToastService} from "../../services/toast.service";
 export class CheckoutComponent implements OnInit {
 
   readonly trackById = trackById;
+  readonly isOverStock = isOverStock;
+  readonly getOverStockMessage = getOverStockMessage;
 
   idUser?: any
   orderProductDetailDTOS?: ShoppingCartDetailDTO[]
   shoppingCartDTO?: ShoppingCartDTO
   idOrderProduct?: any
   addressInUse?: Address
+  /** Đã tải xong địa chỉ: chỉ khi đó mới biết khách có địa chỉ hay chưa */
+  addressLoaded = false
+  addressLoadError?: string
+  cartLoadError?: string
   messageError?: string
   orderSuccess = false
   noteControl = new FormControl('', {nonNullable: true})
@@ -53,28 +59,36 @@ export class CheckoutComponent implements OnInit {
     return this.orderProductDetailDTOS?.some(item => item.available === false) ?? false;
   }
 
+  /** Giỏ có sản phẩm vượt tồn kho thì server cũng sẽ từ chối, nên báo trước khi đặt */
+  get hasOverStockProduct(): boolean {
+    return this.orderProductDetailDTOS?.some(isOverStock) ?? false;
+  }
+
   getAddressInUse() {
+    this.addressLoadError = undefined;
     this.addressService.getAddressInUse(this.idUser).subscribe(rs => {
       this.addressInUse = rs
+      this.addressLoaded = true;
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải địa chỉ giao hàng")
+      this.addressLoadError = error?.error?.message ?? "Không thể tải địa chỉ giao hàng, vui lòng thử lại";
     })
   }
 
   getAllOrderByUser() {
     this.orderService.getDetailOrder(this.idUser).subscribe(rs => {
+      this.cartLoadError = undefined;
       this.shoppingCartDTO = rs
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
       if (this.orderProductDetailDTOS != null && this.orderProductDetailDTOS.length > 0) {
         this.idOrderProduct = this.orderProductDetailDTOS[0]?.idOrderProduct
       }
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải giỏ hàng")
+      this.cartLoadError = error?.error?.message ?? "Không thể tải giỏ hàng, vui lòng thử lại";
     })
   }
 
   updateStatus() {
-    if (this.isSubmitting || this.hasUnavailableProduct || this.count == 0 || this.addressInUse == null || this.idOrderProduct == null) return;
+    if (this.isSubmitting || this.hasUnavailableProduct || this.hasOverStockProduct || this.count == 0 || this.addressInUse == null || this.idOrderProduct == null) return;
     this.isSubmitting = true;
     this.messageError = undefined;
     const noteValue = this.noteControl.value.trim();
@@ -102,6 +116,8 @@ export class CheckoutComponent implements OnInit {
 
   removeFromCart(idOrderProductDetail: any) {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
+      // Giỏ đã đổi: lỗi của lần đặt trước không còn đúng
+      this.messageError = undefined;
       this.getAllOrderByUser();
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
