@@ -14,6 +14,7 @@ export class UserForgotPasswordComponent implements OnInit {
 
   user?: User
   messageError?: string
+  isSubmitting = false
   userForm: FormGroup = this.formBuilder.group({
     username: new FormControl('', [Validators.required, whitespaceValidator()]),
     pin: new FormControl('', [Validators.required, whitespaceValidator()]),
@@ -28,6 +29,9 @@ export class UserForgotPasswordComponent implements OnInit {
   }
 
   sendPinCode() {
+    // Bấm đúp sẽ đặt lại mật khẩu 2 lần, mật khẩu hiện ra có thể không phải cái cuối cùng
+    if (this.isSubmitting) return;
+    this.isSubmitting = true
     let user = {
       username: this.userForm.value.username,
       pin: this.userForm.value.pin,
@@ -35,8 +39,10 @@ export class UserForgotPasswordComponent implements OnInit {
     this.messageError = undefined
     this.user = undefined
     this.userService.resetPassword(user).subscribe(rs => {
+      this.isSubmitting = false
       this.user = rs
     }, error => {
+      this.isSubmitting = false
       this.messageError = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
     });
   }
