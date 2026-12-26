@@ -11,6 +11,7 @@
   font-size: 22px;
   font-weight: 700;
   margin: 0 0 8px;
+  overflow-wrap: anywhere;
 }
 
 .section-title {

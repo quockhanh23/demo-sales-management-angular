@@ -55,7 +55,7 @@
         <div class="app-card-header">
           <h2 class="app-card-title"><span class="material-icons">badge</span>Hồ sơ của tôi</h2>
           <button *ngIf="!updateUser" type="button" class="btn btn-outline-primary btn-sm"
-                  (click)="openUpdateUser()">
+                  [disabled]="!user" (click)="openUpdateUser()">
             <span class="material-icons">edit</span>Cập nhật
           </button>
           <button *ngIf="updateUser" type="button" class="btn btn-light btn-sm"

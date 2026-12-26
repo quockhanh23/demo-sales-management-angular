@@ -55,4 +55,26 @@ describe('CheckoutComponent', () => {
     http.expectNone(r => r.url.includes('/change-status'));
     expect(component.isSubmitting).toBeFalse();
   });
+
+  it('should ignore an older cart response that arrives late', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getAllOrderByUser();
+    component.getAllOrderByUser();
+    const [older, newer] = http.match(r => r.url.includes('/all-in-cart'));
+    newer.flush({shoppingCartDetailDTOList: [{id: '2'}]});
+    older.flush({shoppingCartDetailDTOList: [{id: '1'}, {id: '2'}]});
+    expect(component.count).toBe(1);
+  });
+
+  it('should ask for an address when the server returns none or an empty one', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    for (const empty of [null, {id: null, address: null}]) {
+      component.getAddressInUse();
+      http.expectOne(r => r.url.includes('/get-address-in-use')).flush(empty);
+      expect(component.addressLoaded).toBeTrue();
+      expect(component.addressInUse == null).toBeTrue();
+    }
+  });
 });

@@ -14,6 +14,11 @@ export function getPreviousQueryParams(): Record<string, string> {
   return params;
 }
 
+// Trang cần mở sau khi đăng nhập; chỉ nhận đường dẫn trong ứng dụng
+export function getReturnUrl(returnUrl: string | null): string {
+  return returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
+}
+
 // API upload trả về đường dẫn file trên server, chỉ lấy phần bắt đầu từ "src"
 export function getUploadedImagePath(fileDetail: any): string | undefined {
   if (fileDetail == undefined) return undefined;

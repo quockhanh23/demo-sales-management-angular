@@ -1,11 +1,21 @@
 import {inject} from "@angular/core";
-import {Router} from "@angular/router";
+import {ActivatedRouteSnapshot, Router, RouterStateSnapshot} from "@angular/router";
 
-// Chưa đăng nhập thì chuyển về trang đăng nhập
-export const loginGuard = () => {
+function isLoggedIn(): boolean {
   const idUser = localStorage.getItem("id");
-  if (idUser != null && idUser != '') return true;
-  return inject(Router).parseUrl("/login");
+  return idUser != null && idUser != '';
+}
+
+// Chưa đăng nhập thì chuyển về trang đăng nhập, đăng nhập xong quay lại trang đang muốn mở
+export const loginGuard = (_: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
+  if (isLoggedIn()) return true;
+  return inject(Router).createUrlTree(["/login"], {queryParams: {returnUrl: state.url}});
+};
+
+// Đã đăng nhập thì không mở lại trang đăng nhập / đăng ký
+export const guestGuard = () => {
+  if (!isLoggedIn()) return true;
+  return inject(Router).parseUrl("/");
 };
 
 // Không phải admin thì chuyển về trang chủ

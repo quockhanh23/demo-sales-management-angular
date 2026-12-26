@@ -1,9 +1,9 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousUrl} from "../../shared/utils";
+import {getPreviousUrl, getReturnUrl} from "../../shared/utils";
 import {UserService} from "../../services/user.service";
 import {User} from "../../models/user";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
-import {Router} from "@angular/router";
+import {ActivatedRoute, Router} from "@angular/router";
 import {switchMap} from "rxjs";
 
 @Component({
@@ -23,6 +23,7 @@ export class LoginComponent implements OnInit {
 
   constructor(private userService: UserService,
               private router: Router,
+              private activatedRoute: ActivatedRoute,
               private formBuilder: FormBuilder) {
     // Không ghi đè previousUrl ở đây: lúc này URL đã là /login, ghi đè thì nút "Quay lại" luôn về trang chủ
   }
@@ -43,7 +44,9 @@ export class LoginComponent implements OnInit {
       localStorage.setItem("user", rs.username)
       localStorage.setItem("id", rs.id)
       localStorage.setItem("role", rs.role)
-      this.router.navigate(["/"]).then();
+      const returnUrl = getReturnUrl(this.activatedRoute.snapshot.queryParamMap.get('returnUrl'));
+      // replaceUrl: bấm Back sau khi đăng nhập không quay lại trang đăng nhập
+      this.router.navigateByUrl(returnUrl, {replaceUrl: true}).then();
     }, error => {
       this.messageErrorLogin = error?.error?.message ?? "Đăng nhập thất bại, vui lòng thử lại";
     })

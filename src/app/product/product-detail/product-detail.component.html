@@ -44,7 +44,7 @@
 
         <div class="rating-box">
           <span class="form-label mb-0">Đánh giá của bạn</span>
-          <a class="link-app small" *ngIf="idUser == null" [routerLink]="['/login']">Đăng nhập để đánh giá</a>
+          <a class="link-app small" *ngIf="idUser == null" [routerLink]="['/login']" [queryParams]="{returnUrl: '/detailProduct/' + idProduct}">Đăng nhập để đánh giá</a>
           <div class="rating" *ngIf="idUser != null">
             <input type="radio" name="rating" value="5" id="5" [checked]="selected === 5" (click)="getStarValue(5)"><label for="5">☆</label>
             <input type="radio" name="rating" value="4" id="4" [checked]="selected === 4" (click)="getStarValue(4)"><label for="4">☆</label>
@@ -76,7 +76,7 @@
                   (click)="addToCart()">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ hàng
           </button>
-          <a class="btn btn-primary" [routerLink]="['/login']"
+          <a class="btn btn-primary" [routerLink]="['/login']" [queryParams]="{returnUrl: '/detailProduct/' + idProduct}"
              *ngIf="idUser == null && product?.outOfStock == false && product?.status != 'INACTIVE'">
             <span class="material-icons">login</span>Đăng nhập để mua hàng
           </a>
@@ -158,7 +158,7 @@
     </div>
     <div class="app-card-body">
       <p class="mb-4" *ngIf="idUser == null">
-        <a class="link-app" [routerLink]="['/login']">Đăng nhập</a> để viết bình luận.
+        <a class="link-app" [routerLink]="['/login']" [queryParams]="{returnUrl: '/detailProduct/' + idProduct}">Đăng nhập</a> để viết bình luận.
       </p>
       <form *ngIf="idUser != null" [formGroup]="commentForm" (ngSubmit)="createComment()" class="mb-4">
         <textarea formControlName="content" class="form-control" id="w3review" name="w3review" rows="4" maxlength="500"

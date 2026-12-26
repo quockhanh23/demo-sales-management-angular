@@ -39,7 +39,8 @@
           <span class="app-badge app-badge-danger" *ngIf="pr?.outOfStock == true">Hết hàng</span>
         </div>
         <div class="product-card-actions">
-          <button class="btn btn-primary" *ngIf="idUser == null" [routerLink]="['/login']">
+          <button class="btn btn-primary" *ngIf="idUser == null" [routerLink]="['/login']"
+                  [queryParams]="{returnUrl: currentUrl}">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
           </button>
           <button class="btn btn-primary" *ngIf="idUser != null && pr?.outOfStock == false"

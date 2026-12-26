@@ -9,6 +9,8 @@ import {PageImpl} from "../../models/page-impl";
 import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
 
+const MAX_PAGE = 1_000_000;
+
 @Component({
   selector: 'app-product-list',
   templateUrl: './product-list.component.html',
@@ -26,6 +28,8 @@ export class ProductListComponent implements OnInit, OnDestroy {
   readonly pageSize = 8;
   isLoading: boolean = true;
   messageLoadError?: string;
+  /** URL của danh sách đang xem, để đăng nhập xong quay lại đúng chỗ */
+  currentUrl = '/';
   /** Số thứ tự lần tải gần nhất, để bỏ qua kết quả về chậm của lần tải trước */
   private lastRequest = 0;
   /** Query params của danh sách đang hiển thị, để biết URL có đổi so với màn hình hay không */
@@ -50,7 +54,8 @@ export class ProductListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Trang, từ khoá và bộ lọc nằm trên URL: mở lại, tải lại trang hay bấm Back đều giữ nguyên
     this.activatedRoute.queryParamMap.subscribe(params => {
-      const page = Math.floor(Number(params.get('page')));
+      // Chặn số quá lớn gõ trên URL; trang không tồn tại sẽ được đưa về trang cuối
+      const page = Math.min(Math.floor(Number(params.get('page'))), MAX_PAGE);
       this.currentPage = page > 1 ? page - 1 : 0;
       const stock = params.get('stock') == '0' ? '0' : '1';
       const productName = params.get('productName') ?? '';
@@ -102,7 +107,8 @@ export class ProductListComponent implements OnInit, OnDestroy {
     const {productName, stock} = this.filter;
     const queryParams = this.toQueryParams(page, productName, stock);
     this.shownParams = JSON.stringify(queryParams);
-    environment.previousUrl = this.router.createUrlTree(['/'], {queryParams}).toString();
+    this.currentUrl = this.router.createUrlTree(['/'], {queryParams}).toString();
+    environment.previousUrl = this.currentUrl;
     this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
       if (request !== this.lastRequest) return;
       // Trang không còn tồn tại (ví dụ sản phẩm vừa bán hết): về trang cuối

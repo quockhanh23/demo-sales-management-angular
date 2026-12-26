@@ -1001,6 +1001,7 @@ a {
 }
 
 .cart-item-name {
+  overflow-wrap: anywhere;
   font-weight: 600;
   margin: 0 0 4px;
   cursor: pointer;

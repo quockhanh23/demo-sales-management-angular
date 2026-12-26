@@ -50,7 +50,7 @@ export class RegisterComponent implements OnInit {
     this.isSubmitting = true
     this.userService.register(userRequest).subscribe(() => {
       alert("Đăng ký thành công chuyển đến trang đăng nhâp")
-      this.router.navigate(["/login"]).then();
+      this.router.navigate(["/login"], {queryParamsHandling: "preserve"}).then();
     }, errorObject => {
       this.isSubmitting = false
       this.messageErrorRegister = errorObject?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"

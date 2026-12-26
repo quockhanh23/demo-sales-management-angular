@@ -38,7 +38,7 @@
       </div>
 
       <div class="text-end mb-3">
-        <a class="link-app small" [routerLink]="['/forgotPassword']">Quên mật khẩu?</a>
+        <a class="link-app small" [routerLink]="['/forgotPassword']" queryParamsHandling="preserve">Quên mật khẩu?</a>
       </div>
 
       <button [disabled]="!userForm.valid" class="btn btn-primary w-100" type="submit">
@@ -48,7 +48,7 @@
 
       <div class="auth-footer">
         Chưa có tài khoản?
-        <a class="link-app" [routerLink]="['/register']">Đăng ký ngay</a>
+        <a class="link-app" [routerLink]="['/register']" queryParamsHandling="preserve">Đăng ký ngay</a>
       </div>
 
     </form>

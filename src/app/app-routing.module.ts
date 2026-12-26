@@ -13,7 +13,7 @@ import {CategoryCreateComponent} from "./category/category-create/category-creat
 import {OrderPaymentDetailComponent} from "./payment/order-payment-detail/order-payment-detail.component";
 import {AdminControlComponent} from "./admin/admin-control/admin-control.component";
 import {AdminControlOrderComponent} from "./admin/admin-control-order/admin-control-order.component";
-import {adminGuard, loginGuard} from "./auth.guard";
+import {adminGuard, guestGuard, loginGuard} from "./auth.guard";
 
 const routes: Routes = [
   {
@@ -26,10 +26,10 @@ const routes: Routes = [
     path: 'detailUser', component: UserDetailComponent, canActivate: [loginGuard],
   },
   {
-    path: 'login', component: LoginComponent,
+    path: 'login', component: LoginComponent, canActivate: [guestGuard],
   },
   {
-    path: 'register', component: RegisterComponent,
+    path: 'register', component: RegisterComponent, canActivate: [guestGuard],
   },
   {
     path: 'createProduct', component: ProductCreateComponent, canActivate: [adminGuard],

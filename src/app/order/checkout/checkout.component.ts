@@ -35,6 +35,7 @@ export class CheckoutComponent implements OnInit {
   orderSuccess = false
   noteControl = new FormControl('', {nonNullable: true})
   isSubmitting = false
+  private lastRequest = 0;
 
   constructor(private orderService: OrderService,
               private addressService: AddressService,
@@ -67,7 +68,8 @@ export class CheckoutComponent implements OnInit {
   getAddressInUse() {
     this.addressLoadError = undefined;
     this.addressService.getAddressInUse(this.idUser).subscribe(rs => {
-      this.addressInUse = rs
+      // Chưa có địa chỉ thì server có thể trả về null hoặc địa chỉ rỗng (không có id)
+      this.addressInUse = rs?.id ? rs : undefined;
       this.addressLoaded = true;
     }, error => {
       this.addressLoadError = error?.error?.message ?? "Không thể tải địa chỉ giao hàng, vui lòng thử lại";
@@ -75,7 +77,10 @@ export class CheckoutComponent implements OnInit {
   }
 
   getAllOrderByUser() {
+    // Xóa nhanh nhiều sản phẩm: chỉ dùng kết quả của lần tải mới nhất, bỏ kết quả cũ về muộn
+    const request = ++this.lastRequest;
     this.orderService.getDetailOrder(this.idUser).subscribe(rs => {
+      if (request !== this.lastRequest) return;
       this.cartLoadError = undefined;
       this.shoppingCartDTO = rs
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
@@ -83,6 +88,7 @@ export class CheckoutComponent implements OnInit {
         this.idOrderProduct = this.orderProductDetailDTOS[0]?.idOrderProduct
       }
     }, error => {
+      if (request !== this.lastRequest) return;
       this.cartLoadError = error?.error?.message ?? "Không thể tải giỏ hàng, vui lòng thử lại";
     })
   }
