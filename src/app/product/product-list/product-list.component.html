@@ -44,7 +44,7 @@
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
           </button>
           <button class="btn btn-primary" *ngIf="idUser != null && pr?.outOfStock == false"
-                  (click)="addToCart(pr)">
+                  [disabled]="addingIds.has(pr.id)" (click)="addToCart(pr)">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
           </button>
           <button class="btn btn-light" disabled *ngIf="idUser != null && pr?.outOfStock == true">

@@ -1,6 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {getLastPageIfOutOfRange, isOverdue, isReturnRequested, parsePage, toDateInput, trackById} from "../../shared/utils";
+import {formatRegion, getErrorMessage, getLastPageIfOutOfRange, parsePage, setPreviousUrl, toDateInput, trackById} from "../../shared/utils";
 import {User} from "../../models/user";
 import {UserService} from "../../services/user.service";
 import {AddressService} from "../../services/address.service";
@@ -9,11 +9,11 @@ import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {whitespaceValidator} from "../../shared/validators";
-import {environment} from "../../../environments/environment";
 import {Province} from "../../models/province";
 import {District} from "../../models/district";
 import {Ward} from "../../models/Ward";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-user-detail',
@@ -23,8 +23,7 @@ import {ToastService} from "../../services/toast.service";
 export class UserDetailComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
-  readonly isOverdue = isOverdue;
-  readonly isReturnRequested = isReturnRequested;
+  readonly formatRegion = formatRegion;
 
   user?: User
   address?: Address[]
@@ -33,11 +32,12 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   orderPage = 0
   orderTotalPages = 0
   private lastOrderRequest = 0
+  private destroyed = false
   readonly orderFilters = [
     {value: '', label: 'Tất cả'},
     {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
     {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
-    {value: 'DELIVERY_SUCCESSFUL', label: 'Hoàn thành'},
+    {value: 'DELIVERY_SUCCESSFUL', label: 'Đã giao hàng'},
     {value: 'ORDER_CANCELLED', label: 'Đã hủy'},
     {value: 'ORDER_RETURN', label: 'Đã trả hàng'},
   ]
@@ -62,6 +62,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   messageErrorChangePassword?: string
   messageErrorUpdateUser?: string
   messageErrorAddress?: string
+  provinceLoadError?: string
   role?: any
   updateUser = false;
   successMessage = ""
@@ -84,9 +85,10 @@ export class UserDetailComponent implements OnInit, OnDestroy {
               private formBuilder: FormBuilder,
               private router: Router,
               private activatedRoute: ActivatedRoute,
-              private toast: ToastService) {
-    this.idUser = localStorage.getItem("id")
-    this.role = localStorage.getItem("role")
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
+    this.role = this.auth.role
   }
 
   ngOnInit(): void {
@@ -111,6 +113,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     // Đã rời trang: bỏ kết quả về muộn, để không chuyển hướng người dùng quay lại trang này
     this.lastOrderRequest++;
+    this.destroyed = true;
   }
 
   private get urlParams() {
@@ -122,7 +125,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   }
 
   private rememberUrl() {
-    environment.previousUrl = this.router.createUrlTree(['/detailUser'], {queryParams: this.urlParams}).toString();
+    setPreviousUrl(this.router.createUrlTree(['/detailUser'], {queryParams: this.urlParams}).toString());
   }
 
   private syncUrl() {
@@ -155,7 +158,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     }, error => {
       if (request !== this.lastOrderRequest) return;
       this.orderPayments = undefined;
-      this.messageOrdersError = error?.error?.message ?? "Không thể tải danh sách đơn hàng, vui lòng thử lại";
+      this.messageOrdersError = getErrorMessage(error, "Không thể tải danh sách đơn hàng, vui lòng thử lại");
     })
   }
 
@@ -179,10 +182,11 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.changePasswordForm.reset();
       this.successMessage = "Đổi mật khẩu thành công !"
       this.toast.show(this.successMessage);
-      this.changeTab('profile');
+      // Đã sang tab / trang khác trong lúc chờ thì không kéo người dùng về đây
+      if (!this.destroyed && this.tab == 'password') this.changeTab('profile');
     }, error => {
       this.isChangingPassword = false;
-      this.messageErrorChangePassword = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
+      this.messageErrorChangePassword = getErrorMessage(error, "Có lỗi xảy ra, vui lòng thử lại")
     })
   }
 
@@ -215,11 +219,10 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.userUpdateForm.reset({fullName: '', phone: '', dateOfBirth: ''});
       this.successMessage = "Cập nhật thông tin thành công !"
       this.toast.show(this.successMessage);
-      this.changeTab('profile');
       this.updateUser = false;
       this.user = rs
     }, error => {
-      this.messageErrorUpdateUser = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
+      this.messageErrorUpdateUser = getErrorMessage(error, "Có lỗi xảy ra, vui lòng thử lại")
     })
   }
 
@@ -227,7 +230,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.addressService.selectAddress(this.idUser, idAddress).subscribe(() => {
       this.getAllAddressByUser(this.idUser)
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể chọn địa chỉ mặc định")
+      this.toast.show(getErrorMessage(error, "Không thể chọn địa chỉ mặc định"))
       // Địa chỉ có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllAddressByUser(this.idUser);
     })
@@ -235,6 +238,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   deleteAddress(idAddress: any) {
     if (this.idUser == null || this.idUser == "" || this.isDeletingAddress) return
+    if (!confirm("Xóa địa chỉ này?")) return;
     this.isDeletingAddress = true;
     this.addressService.deleteAddress(this.idUser, idAddress).subscribe(() => {
       this.isDeletingAddress = false;
@@ -243,7 +247,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.getAllAddressByUser(this.idUser)
     }, error => {
       this.isDeletingAddress = false;
-      this.toast.show(error?.error?.message ?? "Không thể xóa địa chỉ")
+      this.toast.show(getErrorMessage(error, "Không thể xóa địa chỉ"))
       // Địa chỉ có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllAddressByUser(this.idUser);
     })
@@ -254,7 +258,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.messageUserError = undefined;
       this.user = rs
     }, error => {
-      this.messageUserError = error?.error?.message ?? "Không thể tải thông tin tài khoản, vui lòng thử lại";
+      this.messageUserError = getErrorMessage(error, "Không thể tải thông tin tài khoản, vui lòng thử lại");
     })
   }
 
@@ -263,44 +267,34 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.messageAddressesError = undefined;
       this.address = rs
     }, error => {
-      this.messageAddressesError = error?.error?.message ?? "Không thể tải danh sách địa chỉ, vui lòng thử lại";
+      this.messageAddressesError = getErrorMessage(error, "Không thể tải danh sách địa chỉ, vui lòng thử lại");
     })
   }
 
   getAllProvince() {
+    this.provinceLoadError = undefined;
     this.addressService.getAllProvince().subscribe(rs => {
       this.responseDataProvince = rs;
     }, () => {
-      this.toast.show("Không thể tải danh sách tỉnh/thành phố")
+      this.provinceLoadError = "Không thể tải danh sách tỉnh/thành phố";
     })
   }
 
-  getAllDistrictByIdProvince(provinceId: string | undefined = this.selectedProvince) {
+  onProvinceChange(provinceId: string) {
+    this.responseDataDistrict = this.responseDataProvince?.find(p => p.code === Number(provinceId))?.districts;
     this.responseDataWards = undefined;
-    this.responseDataDistrict = undefined;
     this.selectedDistrict = '';
     this.selectedWard = '';
-    const id = provinceId;
-    if (!id) return;
-    this.addressService.getAllDistrictByIdProvince(id).subscribe(rs => {
-      if (id !== this.selectedProvince) return; // đã chọn tỉnh khác trong lúc chờ
-      this.responseDataDistrict = rs.districts;
-    }, () => {
-      this.toast.show("Không thể tải danh sách quận/huyện")
-    })
   }
 
-  getAllWardsByIdDistrict(districtId: string | undefined = this.selectedDistrict) {
-    this.responseDataWards = undefined;
+  onDistrictChange(districtId: string) {
+    this.responseDataWards = this.responseDataDistrict?.find(d => d.code === Number(districtId))?.wards;
     this.selectedWard = '';
-    const id = districtId;
-    if (!id) return;
-    this.addressService.getAllWardsByIdDistrict(id).subscribe(rs => {
-      if (id !== this.selectedDistrict) return; // đã chọn huyện khác trong lúc chờ
-      this.responseDataWards = rs.wards;
-    }, () => {
-      this.toast.show("Không thể tải danh sách phường/xã")
-    })
+  }
+
+  /** Huyện đảo (Lý Sơn, Côn Đảo...) không có phường/xã nào thì không bắt chọn */
+  get districtHasNoWard(): boolean {
+    return this.responseDataWards?.length === 0;
   }
 
   createAddress() {
@@ -314,7 +308,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     const district = this.responseDataDistrict?.find(d => d.code === Number(districtId))?.name;
     const wards = this.responseDataWards?.find(w => w.code === Number(wardsId))?.name;
 
-    if (!province || !district || !wards || !address) {
+    if (!province || !district || (!wards && !this.districtHasNoWard) || !address) {
       this.messageErrorAddress = "Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện, Phường/Xã và nhập địa chỉ cụ thể";
       return;
     }
@@ -337,7 +331,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.getAllAddressByUser(this.idUser)
     }, error => {
       this.isCreatingAddress = false;
-      this.messageErrorAddress = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
+      this.messageErrorAddress = getErrorMessage(error, "Có lỗi xảy ra, vui lòng thử lại")
     })
   }
 

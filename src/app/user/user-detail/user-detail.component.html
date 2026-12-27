@@ -147,18 +147,7 @@
               <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>
               <td>{{pay?.estimatedDelivery | date:"dd/MM/yyyy"}}</td>
               <td>
-                <span class="app-badge app-badge-info"
-                      *ngIf="pay?.orderPaymentStatus == 'ORDER_SUCCESSFUL'">Đặt hàng thành công</span>
-                <span class="app-badge app-badge-warning"
-                      *ngIf="pay?.orderPaymentStatus == 'ORDER_CONFIRM'">Đang giao hàng</span>
-                <span class="app-badge app-badge-success"
-                      *ngIf="pay?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL'">Đã giao hàng</span>
-                <span class="app-badge app-badge-danger"
-                      *ngIf="pay?.orderPaymentStatus == 'ORDER_CANCELLED'">Đã hủy</span>
-                <span class="app-badge app-badge-danger"
-                      *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
-                <span *ngIf="isOverdue(pay)" class="app-badge app-badge-danger">Quá hạn giao</span>
-                <span *ngIf="isReturnRequested(pay)" class="app-badge app-badge-warning">Chờ duyệt trả hàng</span>
+                <app-order-status [order]="pay"></app-order-status>
               </td>
               <td class="text-end">
                 <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="link-app text-nowrap">Xem chi tiết</a>
@@ -239,7 +228,7 @@
               <div *ngFor="let a of address; trackBy: trackById" class="address-card" [class.in-use]="a.inUse == true">
                 <div class="d-flex justify-content-between align-items-start gap-3">
                   <div class="min-w-0">
-                    <div class="fw-semibold">{{a?.province}}, {{a?.district}}, {{a?.ward}}</div>
+                    <div class="fw-semibold">{{formatRegion(a)}}</div>
                     <div class="text-muted-app small">{{a?.address}}</div>
                   </div>
                   <span *ngIf="a.inUse == true" class="app-badge app-badge-success">
@@ -285,26 +274,29 @@
                   <label class="form-label" for="province">Tỉnh/Thành phố <span class="required">*</span></label>
                   <select id="province" class="form-select"
                           [(ngModel)]="selectedProvince"
-                          (ngModelChange)="getAllDistrictByIdProvince($event)">
+                          (ngModelChange)="onProvinceChange($event)">
                     <option value="" disabled>Chọn tỉnh/thành phố</option>
                     <option *ngFor="let p of responseDataProvince" [value]="p?.code">{{p?.name}}</option>
                   </select>
+                  <div class="form-hint text-danger" *ngIf="provinceLoadError">
+                    {{provinceLoadError}}. <span class="link-app" (click)="getAllProvince()">Thử lại</span>
+                  </div>
                 </div>
 
                 <div class="mb-3">
                   <label class="form-label" for="district">Quận/Huyện <span class="required">*</span></label>
                   <select id="district" class="form-select"
                           [(ngModel)]="selectedDistrict"
-                          (ngModelChange)="getAllWardsByIdDistrict($event)">
+                          (ngModelChange)="onDistrictChange($event)">
                     <option value="" disabled>Chọn quận/huyện</option>
                     <option *ngFor="let p of responseDataDistrict" [value]="p?.code">{{p?.name}}</option>
                   </select>
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label" for="ward">Phường/Xã <span class="required">*</span></label>
-                  <select id="ward" class="form-select" [(ngModel)]="selectedWard">
-                    <option value="" disabled selected>Chọn phường/xã</option>
+                  <label class="form-label" for="ward">Phường/Xã <span class="required" *ngIf="!districtHasNoWard">*</span></label>
+                  <select id="ward" class="form-select" [(ngModel)]="selectedWard" [disabled]="districtHasNoWard">
+                    <option value="" disabled selected>{{districtHasNoWard ? 'Huyện này không có phường/xã' : 'Chọn phường/xã'}}</option>
                     <option *ngFor="let p of responseDataWards" [value]="p?.code">{{p?.name}}</option>
                   </select>
                 </div>

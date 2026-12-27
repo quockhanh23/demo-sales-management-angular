@@ -1,6 +1,7 @@
 import {Component, OnInit} from '@angular/core';
 import {Router} from "@angular/router";
-import {environment} from "../../environments/environment";
+import {setPreviousUrl} from "../shared/utils";
+import {AuthService} from "../services/auth.service";
 
 @Component({
   selector: 'app-header',
@@ -12,12 +13,13 @@ export class HeaderComponent implements OnInit {
   username?: string | null
   role?: string | null
 
-  constructor(private router: Router) {
+  constructor(private router: Router,
+              private auth: AuthService) {
   }
 
   ngOnInit(): void {
-    this.username = localStorage.getItem("user")
-    this.role = localStorage.getItem("role")
+    this.username = this.auth.username
+    this.role = this.auth.role
   }
 
   get isAdmin(): boolean {
@@ -33,9 +35,9 @@ export class HeaderComponent implements OnInit {
   }
 
   logOut() {
-    localStorage.clear();
+    this.auth.clear();
     // Trang trước có thể cần đăng nhập: xoá để nút "Quay lại" ở trang đăng nhập về trang chủ
-    environment.previousUrl = '';
+    setPreviousUrl('');
     this.router.navigate(['/login']).then()
   }
 }

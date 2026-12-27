@@ -1,7 +1,6 @@
 import {Component, OnInit} from '@angular/core';
-import {getOverStockMessage, isOverStock, trackById} from "../../shared/utils";
+import {formatRegion, getErrorMessage, getOverStockMessage, isOverStock, setPreviousUrl, trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
-import {environment} from "../../../environments/environment";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
 import {ShoppingCartDTO} from "../../models/ShoppingCartDTO";
 import {Address} from "../../models/address";
@@ -9,6 +8,7 @@ import {AddressService} from "../../services/address.service";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {FormControl} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-checkout',
@@ -18,6 +18,7 @@ import {ToastService} from "../../services/toast.service";
 export class CheckoutComponent implements OnInit {
 
   readonly trackById = trackById;
+  readonly formatRegion = formatRegion;
   readonly isOverStock = isOverStock;
   readonly getOverStockMessage = getOverStockMessage;
 
@@ -34,7 +35,7 @@ export class CheckoutComponent implements OnInit {
   /** Đơn đã được tạo hoặc có thể đã được tạo: hiện link để khách kiểm tra */
   showOrdersLink = false
   /** Admin không có tab Đơn mua trong trang cá nhân */
-  readonly ordersLink = localStorage.getItem("role") == 'ROLE_ADMIN'
+  readonly ordersLink = this.auth.isAdmin
     ? {path: '/managementOrder', queryParams: {}} : {path: '/detailUser', queryParams: {tab: 'order'}};
   orderSuccess = false
   noteControl = new FormControl('', {nonNullable: true})
@@ -44,9 +45,10 @@ export class CheckoutComponent implements OnInit {
   constructor(private orderService: OrderService,
               private addressService: AddressService,
               private orderPaymentService: OrderPaymentService,
-              private toast: ToastService) {
-    this.idUser = localStorage.getItem("id")
-    environment.previousUrl = window.location.pathname;
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
+    setPreviousUrl(window.location.pathname);
   }
 
   ngOnInit(): void {
@@ -76,7 +78,7 @@ export class CheckoutComponent implements OnInit {
       this.addressInUse = rs?.id ? rs : undefined;
       this.addressLoaded = true;
     }, error => {
-      this.addressLoadError = error?.error?.message ?? "Không thể tải địa chỉ giao hàng, vui lòng thử lại";
+      this.addressLoadError = getErrorMessage(error, "Không thể tải địa chỉ giao hàng, vui lòng thử lại");
     })
   }
 
@@ -93,7 +95,7 @@ export class CheckoutComponent implements OnInit {
       }
     }, error => {
       if (request !== this.lastRequest) return;
-      this.cartLoadError = error?.error?.message ?? "Không thể tải giỏ hàng, vui lòng thử lại";
+      this.cartLoadError = getErrorMessage(error, "Không thể tải giỏ hàng, vui lòng thử lại");
     })
   }
 
@@ -121,7 +123,7 @@ export class CheckoutComponent implements OnInit {
       this.showOrdersLink = !error?.status || error.status == 409;
       this.messageError = !error?.status
         ? 'Mất kết nối khi đặt hàng, đơn có thể đã được tạo. Vui lòng kiểm tra trước khi đặt lại.'
-        : error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
+        : getErrorMessage(error, 'Đặt hàng thất bại, vui lòng thử lại.')
       // Giá / tồn kho / địa chỉ có thể vừa đổi: tải lại để khách thấy thông tin mới nhất
       this.getAllOrderByUser();
       this.getAddressInUse();
@@ -135,7 +137,7 @@ export class CheckoutComponent implements OnInit {
       this.showOrdersLink = false;
       this.getAllOrderByUser();
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
+      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
     })
   }
 }

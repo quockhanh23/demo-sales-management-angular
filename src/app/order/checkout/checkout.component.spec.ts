@@ -1,3 +1,4 @@
+import {Router} from '@angular/router';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {CheckoutComponent} from './checkout.component';
@@ -35,6 +36,9 @@ describe('CheckoutComponent', () => {
     component.getAddressInUse();
     http.expectOne(r => r.url.includes('/get-address-in-use')).flush(null);
     expect(text()).toContain('Bạn phải thêm địa chỉ');
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    fixture.nativeElement.querySelector('.alert .link-app').click();
+    expect(String(navigate.calls.mostRecent().args[0])).toBe('/detailUser?tab=address');
   });
 
   it('should clear the old order error after removing a product', () => {

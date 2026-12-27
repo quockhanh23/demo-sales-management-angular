@@ -1,5 +1,5 @@
-import {Component, OnInit} from '@angular/core';
-import {getLastPageIfOutOfRange, getPreviousQueryParams, getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {getErrorMessage, getLastPageIfOutOfRange, getPreviousQueryParams, getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
 import {ActivatedRoute, Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
@@ -18,6 +18,7 @@ import {ToastService} from "../../services/toast.service";
 import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
 import {Product} from "../../models/product";
+import {AuthService} from "../../services/auth.service";
 
 const QUANTITY_VALIDATORS = quantityValidators(0);
 
@@ -26,7 +27,7 @@ const QUANTITY_VALIDATORS = quantityValidators(0);
   templateUrl: './product-detail.component.html',
   styleUrls: ['./product-detail.component.css']
 })
-export class ProductDetailComponent implements OnInit {
+export class ProductDetailComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
 
@@ -51,12 +52,16 @@ export class ProductDetailComponent implements OnInit {
   check = false
   isLoading: boolean = true;
   messageLoadError?: string
+  /** Server trả lời là không có sản phẩm này; còn lại (mất mạng, lỗi server) thì cho thử lại */
+  productNotFound = false
+  private destroyed = false
   file?: File
   fileDetail?: FileDetails
   uploading = false
   isUpdating = false
   /** Đang ẩn / mở bán / xóa sản phẩm */
   isChangingProduct = false
+  isAddingToCart = false
   isCommenting = false
   isRating = false
   isDeletingComment = false
@@ -92,9 +97,10 @@ export class ProductDetailComponent implements OnInit {
               private orderService: OrderService,
               private productService: ProductService,
               private categoryService: CategoryService,
-              private toast: ToastService) {
-    this.idUser = localStorage.getItem("id")
-    this.role = localStorage.getItem("role")
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
+    this.role = this.auth.role
     const fromOrder = this.activatedRoute.snapshot.queryParamMap.get('fromOrder');
     if (fromOrder) {
       this.backLink = ['/orderPaymentDetail', fromOrder];
@@ -115,6 +121,10 @@ export class ProductDetailComponent implements OnInit {
     this.getAllProductsInCartByUser();
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+  }
+
   loadStars() {
     this.starsLoadError = undefined;
     this.countStarByProduct(this.idProduct)
@@ -122,10 +132,12 @@ export class ProductDetailComponent implements OnInit {
   }
 
   private showStarsError(error: any) {
-    this.starsLoadError = error?.error?.message ?? "Không thể tải đánh giá, vui lòng thử lại";
+    this.starsLoadError = getErrorMessage(error, "Không thể tải đánh giá, vui lòng thử lại");
   }
 
   addToCart() {
+    if (this.isAddingToCart) return;
+    this.isAddingToCart = true;
     let productDto = {
       id: this.product?.id,
       productName: this.product?.productName,
@@ -134,12 +146,14 @@ export class ProductDetailComponent implements OnInit {
       description: this.product?.description,
     }
     this.orderService.addToCart(this.idUser, productDto).subscribe(() => {
+      this.isAddingToCart = false;
       this.toast.show("Thêm sản phẩm vào giỏ hàng thành công")
       // Thêm vào giỏ không đổi tồn kho (kho chỉ trừ khi đặt hàng) nên không cần tải lại sản phẩm
       this.getAllProductsInCartByUser()
     }, error => {
+      this.isAddingToCart = false;
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
-      this.toast.show(error?.error?.message ?? "Không thể thêm sản phẩm vào giỏ hàng")
+      this.toast.show(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
     })
   }
 
@@ -160,7 +174,7 @@ export class ProductDetailComponent implements OnInit {
       this.categories = rs;
       this.categoryLoadError = undefined;
     }, error => {
-      this.categoryLoadError = error?.error?.message ?? "Không thể tải danh sách thể loại";
+      this.categoryLoadError = getErrorMessage(error, "Không thể tải danh sách thể loại");
     })
   }
 
@@ -212,7 +226,7 @@ export class ProductDetailComponent implements OnInit {
       this.toast.show("Cập nhật sản phẩm thành công")
     }, error => {
       this.isUpdating = false
-      this.toast.show(error?.error?.message ?? "Không thể cập nhật sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể cập nhật sản phẩm"))
     })
   }
 
@@ -226,7 +240,7 @@ export class ProductDetailComponent implements OnInit {
       this.toast.show(status == 'INACTIVE' ? "Đã ẩn sản phẩm" : "Đã mở bán lại sản phẩm")
     }, error => {
       this.isChangingProduct = false;
-      this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể cập nhật trạng thái sản phẩm"))
     })
   }
 
@@ -235,10 +249,11 @@ export class ProductDetailComponent implements OnInit {
     this.isChangingProduct = true;
     this.productService.deleteProduct(this.idProduct, this.idUser).subscribe(() => {
       this.toast.show("Đã xóa sản phẩm")
+      if (this.destroyed) return; // đã sang trang khác trong lúc chờ
       this.router.navigate(this.backLink, {queryParams: this.backQueryParams}).then();
     }, error => {
       this.isChangingProduct = false;
-      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm"))
     })
   }
 
@@ -255,7 +270,8 @@ export class ProductDetailComponent implements OnInit {
     }, error => {
       // Sản phẩm không tồn tại / đã xoá, hoặc không kết nối được server
       this.product = undefined;
-      this.messageLoadError = error?.error?.message ?? "Không thể tải sản phẩm, vui lòng thử lại";
+      this.productNotFound = error?.status == 400;
+      this.messageLoadError = getErrorMessage(error, "Không thể tải sản phẩm, vui lòng thử lại");
       this.isLoading = false;
     })
   }
@@ -280,7 +296,7 @@ export class ProductDetailComponent implements OnInit {
       if (file !== this.file) return;
       this.uploading = false
       event.target.value = ''
-      this.toast.show(error?.error?.message ?? "Không thể tải ảnh lên")
+      this.toast.show(getErrorMessage(error, "Không thể tải ảnh lên"))
     })
   }
 
@@ -298,7 +314,7 @@ export class ProductDetailComponent implements OnInit {
       this.getAllCommentByProduct(0) // bình luận mới nằm ở trang đầu
     }, error => {
       this.isCommenting = false;
-      this.toast.show(error?.error?.message ?? "Không thể gửi bình luận")
+      this.toast.show(getErrorMessage(error, "Không thể gửi bình luận"))
     })
   }
 
@@ -316,7 +332,7 @@ export class ProductDetailComponent implements OnInit {
       this.getAllCommentByProduct()
     }, error => {
       this.isDeletingComment = false;
-      this.toast.show(error?.error?.message ?? "Không thể xóa bình luận")
+      this.toast.show(getErrorMessage(error, "Không thể xóa bình luận"))
       // Bình luận có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllCommentByProduct();
     })
@@ -344,7 +360,7 @@ export class ProductDetailComponent implements OnInit {
       this.isRating = false;
       // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> trở về số sao đã lưu (chưa có thì bỏ chọn)
       this.selected = this.check ? Number(this.rating) : -1;
-      this.toast.show(error?.error?.message ?? "Không thể gửi đánh giá")
+      this.toast.show(getErrorMessage(error, "Không thể gửi đánh giá"))
     })
   }
 
@@ -380,7 +396,7 @@ export class ProductDetailComponent implements OnInit {
       this.commentTotal = rs.page.totalElements;
     }, error => {
       if (request !== this.lastCommentRequest) return;
-      this.commentsLoadError = error?.error?.message ?? "Không thể tải bình luận, vui lòng thử lại";
+      this.commentsLoadError = getErrorMessage(error, "Không thể tải bình luận, vui lòng thử lại");
     })
   }
 

@@ -111,4 +111,20 @@ describe('OrderPaymentDetailComponent', () => {
     http.expectOne(r => r.url.includes('/get-detail-order-payment')).flush({id: '1', orderPaymentStatus: 'ORDER_CANCELLED'});
     expect(component.canCancel()).toBeFalse();
   });
+
+  it('should ask before marking the order as delivered', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.idOrderPayment = '1';
+    component.orderPayment = {id: '1', orderPaymentStatus: 'ORDER_CONFIRM'};
+    fixture.detectChanges();
+    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'))
+      .find(b => b.textContent?.includes('Đã nhận được hàng'))!;
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    button.click();
+    http.expectNone(r => r.url.includes('/update-status-payment'));
+    confirmSpy.and.returnValue(true);
+    button.click();
+    http.expectOne(r => r.url.includes('status=DELIVERY_SUCCESSFUL'));
+  });
 });

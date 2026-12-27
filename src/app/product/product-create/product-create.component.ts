@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
@@ -9,14 +9,15 @@ import {Category} from "../../models/category";
 import {
   IMAGE_TOO_LARGE_MESSAGE, MAX_IMAGE_SIZE, PRICE_MAX_DIGITS, quantityValidators, whitespaceValidator
 } from "../../shared/validators";
-import {getUploadedImagePath} from "../../shared/utils";
+import {getErrorMessage, getUploadedImagePath} from "../../shared/utils";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-product-create',
   templateUrl: './product-create.component.html',
   styleUrls: ['./product-create.component.css']
 })
-export class ProductCreateComponent implements OnInit {
+export class ProductCreateComponent implements OnInit, OnDestroy {
 
   categories?: Category[]
   categoryLoadError?: string
@@ -30,6 +31,7 @@ export class ProductCreateComponent implements OnInit {
   fileUrl?: any
   idUser?: any
   messageCreateError?: string
+  private destroyed = false
 
   productForm: FormGroup = this.formBuilder.group({
     productName: new FormControl('', [Validators.required, whitespaceValidator()]),
@@ -43,13 +45,18 @@ export class ProductCreateComponent implements OnInit {
               private uploadFileService: UploadFileService,
               private categoryService: CategoryService,
               private router: Router,
-              private formBuilder: FormBuilder) {
-    this.idUser = localStorage.getItem("id")
+              private formBuilder: FormBuilder,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
   }
 
   ngOnInit(): void {
     this.uploadSuccess = false;
     this.getAllCategory();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
   }
 
   getAllCategory() {
@@ -58,7 +65,7 @@ export class ProductCreateComponent implements OnInit {
       this.categories = rs;
       this.categoryLoadError = undefined;
     }, error => {
-      this.categoryLoadError = error?.error?.message ?? "Không thể tải danh sách thể loại";
+      this.categoryLoadError = getErrorMessage(error, "Không thể tải danh sách thể loại");
     })
   }
 
@@ -81,12 +88,13 @@ export class ProductCreateComponent implements OnInit {
       this.file = undefined;
       this.fileDetail = undefined;
       setTimeout(() => {
-        this.router.navigate(["/"]).then()
+        // Đã sang trang khác trong lúc chờ thì không kéo người dùng về trang chủ
+        if (!this.destroyed) this.router.navigate(["/"]).then()
       }, 200)
     }, error => {
       this.isSubmitting = false;
       // Giữ ảnh đã upload để người dùng sửa thông tin rồi bấm tạo lại được
-      this.messageCreateError = error?.error?.message ?? "Tạo sản phẩm thất bại, vui lòng thử lại"
+      this.messageCreateError = getErrorMessage(error, "Tạo sản phẩm thất bại, vui lòng thử lại")
     })
   }
 
@@ -126,7 +134,7 @@ export class ProductCreateComponent implements OnInit {
     }, error => {
       if (file !== this.file) return;
       this.uploading = false;
-      this.uploadError = error?.error?.message ?? "Upload ảnh thất bại, vui lòng chọn lại ảnh";
+      this.uploadError = getErrorMessage(error, "Upload ảnh thất bại, vui lòng chọn lại ảnh");
     })
   }
 

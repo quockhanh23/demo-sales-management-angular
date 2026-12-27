@@ -1,10 +1,11 @@
 import {Component, OnInit} from '@angular/core';
-import {trackById} from "../../shared/utils";
+import {getErrorMessage, trackById} from "../../shared/utils";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {whitespaceValidator} from "../../shared/validators";
 import {Category} from "../../models/category";
 import {CategoryService} from "../../services/category.service";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-category-create',
@@ -31,7 +32,8 @@ export class CategoryCreateComponent implements OnInit {
 
   constructor(private formBuilder: FormBuilder,
               private categoryService: CategoryService,
-              private toast: ToastService) {
+              private toast: ToastService,
+              private auth: AuthService) {
   }
 
   ngOnInit(): void {
@@ -44,14 +46,14 @@ export class CategoryCreateComponent implements OnInit {
     let category = {
       content: this.categoryForm.value.content,
     }
-    this.categoryService.createCategory(category, localStorage.getItem("id")).subscribe(() => {
+    this.categoryService.createCategory(category, this.auth.idUser).subscribe(() => {
       this.isSubmitting = false;
       this.categoryForm.reset({content: ''});
       this.toast.show("Thêm loại sản phẩm thành công")
       this.getAllCategory();
     }, error => {
       this.isSubmitting = false;
-      this.toast.show(error?.error?.message ?? "Không thể thêm loại sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể thêm loại sản phẩm"))
     })
   };
 
@@ -67,28 +69,28 @@ export class CategoryCreateComponent implements OnInit {
   updateCategory() {
     if (this.isChanging || this.editContent.invalid) return;
     this.isChanging = true;
-    this.categoryService.updateCategory(this.editingId, {content: this.editContent.value ?? ''}, localStorage.getItem("id")).subscribe(() => {
+    this.categoryService.updateCategory(this.editingId, {content: this.editContent.value ?? ''}, this.auth.idUser).subscribe(() => {
       this.isChanging = false;
       this.cancelEdit();
       this.toast.show("Cập nhật loại sản phẩm thành công")
       this.getAllCategory();
     }, error => {
       this.isChanging = false;
-      this.toast.show(error?.error?.message ?? "Không thể cập nhật loại sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể cập nhật loại sản phẩm"))
     })
   }
 
   deleteCategory(category: Category) {
     if (this.isChanging || !confirm(`Xóa loại sản phẩm "${category.content}"?`)) return;
     this.isChanging = true;
-    this.categoryService.deleteCategory(category.id, localStorage.getItem("id")).subscribe(() => {
+    this.categoryService.deleteCategory(category.id, this.auth.idUser).subscribe(() => {
       this.isChanging = false;
       this.toast.show("Đã xóa loại sản phẩm")
       this.getAllCategory();
     }, error => {
       // Ví dụ: loại này vẫn còn sản phẩm
       this.isChanging = false;
-      this.toast.show(error?.error?.message ?? "Không thể xóa loại sản phẩm")
+      this.toast.show(getErrorMessage(error, "Không thể xóa loại sản phẩm"))
     })
   }
 
@@ -98,7 +100,7 @@ export class CategoryCreateComponent implements OnInit {
       this.categories = rs
       this.messageLoadError = undefined;
     }, error => {
-      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách loại sản phẩm, vui lòng thử lại";
+      this.messageLoadError = getErrorMessage(error, "Không thể tải danh sách loại sản phẩm, vui lòng thử lại");
     })
   }
 }

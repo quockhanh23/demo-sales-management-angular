@@ -25,6 +25,7 @@ import {ToastComponent} from './toast/toast.component';
 import {PaginationComponent} from './pagination/pagination.component';
 import {ImageUrlPipe} from './pipes/image-url.pipe';
 import {ImgFallbackDirective} from './directives/img-fallback.directive';
+import {OrderStatusComponent} from "./order/order-status/order-status.component";
 
 @NgModule({
   declarations: [
@@ -38,6 +39,7 @@ import {ImgFallbackDirective} from './directives/img-fallback.directive';
     RegisterComponent,
     ProductCreateComponent,
     OrderListComponent,
+    OrderStatusComponent,
     UserForgotPasswordComponent,
     AdminControlComponent,
     CheckoutComponent,

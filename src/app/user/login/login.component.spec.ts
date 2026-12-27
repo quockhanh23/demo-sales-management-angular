@@ -3,14 +3,13 @@ import {HttpTestingController} from '@angular/common/http/testing';
 import {Router} from '@angular/router';
 
 import {LoginComponent} from './login.component';
-import {getLoginBackUrl, getReturnUrl} from '../../shared/utils';
-import {environment} from '../../../environments/environment';
+import {getLoginBackUrl, getPreviousQueryParams, getPreviousUrl, getReturnUrl, setPreviousUrl} from '../../shared/utils';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('LoginComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
-    environment.previousUrl = '';
+    setPreviousUrl('');
     await TestBed.configureTestingModule({imports: TEST_IMPORTS}).compileComponents();
   });
   afterEach(() => localStorage.clear());
@@ -44,6 +43,24 @@ describe('LoginComponent', () => {
     localStorage.setItem('id', '5');
     await router.navigateByUrl('/register');
     expect(router.url).toBe('/');
+  });
+
+  it('should keep the previous page in the session so it survives a reload', () => {
+    setPreviousUrl('/detailUser?tab=order&page=2');
+    expect(sessionStorage.getItem('previousUrl')).toBe('/detailUser?tab=order&page=2');
+    expect(getPreviousUrl()).toBe('/detailUser');
+    expect(getPreviousQueryParams()).toEqual({tab: 'order', page: '2'});
+  });
+
+  it('should drop the login when the user leaves the page while waiting', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.userForm.setValue({username: 'a', password: '123456'});
+    fixture.componentInstance.login();
+    const request = http.expectOne(r => r.url.endsWith('/login'));
+    fixture.destroy();
+    expect(request.cancelled).toBeTrue();
+    expect(localStorage.getItem('id')).toBeNull();
   });
 
   it('should navigate only after id and role are stored', () => {

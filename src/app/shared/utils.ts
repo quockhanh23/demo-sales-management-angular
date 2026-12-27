@@ -1,17 +1,38 @@
-import {environment} from "../../environments/environment";
+import {Address} from "../models/address";
 import {ShoppingCartDetailDTO} from "../models/ShoppingCartDetailDTO";
 import {OrderPayment} from "../models/order-payment";
 
+// Thông báo lỗi do backend trả về; không có (ví dụ mất mạng) thì dùng câu mặc định
+export function getErrorMessage(error: any, fallback: string): string {
+  return error?.error?.message ?? fallback;
+}
+
+const PREVIOUS_URL_KEY = 'previousUrl';
+
+// Lưu trong sessionStorage để tải lại trang (F5) vẫn còn, và mỗi tab trình duyệt nhớ riêng
+export function setPreviousUrl(url: string) {
+  sessionStorage.setItem(PREVIOUS_URL_KEY, url);
+}
+
+function readPreviousUrl(): string {
+  return sessionStorage.getItem(PREVIOUS_URL_KEY) ?? '';
+}
+
+// Tỉnh, huyện, xã trên một dòng; huyện đảo không có xã thì bỏ qua phần đó
+export function formatRegion(address?: Address): string {
+  return [address?.province, address?.district, address?.ward].filter(Boolean).join(', ');
+}
+
 // Trang để nút "Quay lại" trỏ về (không quay lại chính trang đăng nhập)
 export function getPreviousUrl(): string {
-  const url = environment.previousUrl.split('?')[0];
+  const url = readPreviousUrl().split('?')[0];
   return url == '' || url == '/login' ? '/' : url;
 }
 
 // Phần ?page=...&productName=... của trang trước, để quay lại đúng trang và từ khoá đang xem
 export function getPreviousQueryParams(): Record<string, string> {
   const params: Record<string, string> = {};
-  new URLSearchParams(environment.previousUrl.split('?')[1] ?? '').forEach((value, key) => params[key] = value);
+  new URLSearchParams(readPreviousUrl().split('?')[1] ?? '').forEach((value, key) => params[key] = value);
   return params;
 }
 

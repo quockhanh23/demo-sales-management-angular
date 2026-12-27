@@ -1,6 +1,6 @@
 import {Component, OnInit} from '@angular/core';
 import {Observable} from "rxjs";
-import {getPreviousQueryParams, getPreviousUrl, isOverdue, isReturnRequested} from "../../shared/utils";
+import {formatRegion, getErrorMessage, getPreviousQueryParams, getPreviousUrl, isReturnRequested} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -14,6 +14,7 @@ import {AddressService} from "../../services/address.service";
 import {Address} from "../../models/address";
 import {User} from "../../models/user";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-order-payment-detail',
@@ -22,7 +23,7 @@ import {ToastService} from "../../services/toast.service";
 })
 export class OrderPaymentDetailComponent implements OnInit {
 
-  readonly isOverdue = isOverdue;
+  readonly formatRegion = formatRegion;
   readonly isReturnRequested = isReturnRequested;
 
   orderPayment?: OrderPayment
@@ -44,9 +45,10 @@ export class OrderPaymentDetailComponent implements OnInit {
               private addressService: AddressService,
               private orderService: OrderService,
               private activatedRoute: ActivatedRoute,
-              private toast: ToastService) {
-    this.idUserLogin = localStorage.getItem("id")
-    this.role = localStorage.getItem("role")
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUserLogin = this.auth.idUser
+    this.role = this.auth.role
   }
 
   ngOnInit(): void {
@@ -91,6 +93,14 @@ export class OrderPaymentDetailComponent implements OnInit {
     if (confirm("Bạn có chắc muốn hủy đơn hàng này?")) this.updateStatusPayment('ORDER_CANCELLED');
   }
 
+  /** Đã giao thì không quay lại hay hủy đơn được nữa nên hỏi trước */
+  confirmDelivery() {
+    const message = this.isAdmin
+      ? "Xác nhận đơn hàng này đã được giao? Sau đó không thể hủy đơn."
+      : "Bạn đã nhận được hàng? Sau khi xác nhận sẽ không thể hủy đơn.";
+    if (confirm(message)) this.updateStatusPayment('DELIVERY_SUCCESSFUL');
+  }
+
   returnOrder() {
     if (this.isAdmin) {
       if (confirm("Xác nhận đã nhận lại hàng? Tồn kho sẽ được cộng lại.")) this.updateStatusPayment('ORDER_RETURN');
@@ -133,7 +143,7 @@ export class OrderPaymentDetailComponent implements OnInit {
       this.getAllHistoryOfOrderPayment(this.idOrderPayment);
     }, error => {
       this.isUpdating = false;
-      this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái đơn hàng")
+      this.toast.show(getErrorMessage(error, "Không thể cập nhật trạng thái đơn hàng"))
       // Đơn có thể vừa được người khác đổi trạng thái: tải lại để trạng thái và các nút đúng với hiện tại
       this.refreshStatus();
     })
@@ -158,17 +168,17 @@ export class OrderPaymentDetailComponent implements OnInit {
       this.userService.getInformation(this.orderPayment.idUser).subscribe(rs => {
         this.userOrder = rs
       }, error => {
-        this.toast.show(error?.error?.message ?? "Không thể tải thông tin người đặt")
+        this.toast.show(getErrorMessage(error, "Không thể tải thông tin người đặt"))
       })
       // Địa chỉ đã chọn lúc đặt hàng, không phải địa chỉ mặc định hiện tại
       this.addressService.getDetailAddress(this.idUserLogin, this.orderPayment.idAddress).subscribe(rs => {
         this.deliveryAddress = rs
       }, error => {
-        this.toast.show(error?.error?.message ?? "Không thể tải địa chỉ giao hàng")
+        this.toast.show(getErrorMessage(error, "Không thể tải địa chỉ giao hàng"))
       })
       this.getDetailShoppingCartById(this.orderPayment?.idShoppingCart);
     }, error => {
-      this.messageLoadError = error?.error?.message ?? "Không thể tải đơn hàng, vui lòng thử lại";
+      this.messageLoadError = getErrorMessage(error, "Không thể tải đơn hàng, vui lòng thử lại");
     })
   }
 
@@ -176,7 +186,7 @@ export class OrderPaymentDetailComponent implements OnInit {
     this.orderPaymentService.getAllHistoryOfOrderPayment(this.idUserLogin, idOrderPayment).subscribe(rs => {
       this.orderPaymentHistories = rs;
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải lịch sử đơn hàng")
+      this.toast.show(getErrorMessage(error, "Không thể tải lịch sử đơn hàng"))
     })
   }
 
@@ -184,7 +194,7 @@ export class OrderPaymentDetailComponent implements OnInit {
     this.orderService.getDetailShoppingCartById(this.idUserLogin, idShoppingCart).subscribe(rs => {
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể tải sản phẩm trong đơn")
+      this.toast.show(getErrorMessage(error, "Không thể tải sản phẩm trong đơn"))
     })
   }
 

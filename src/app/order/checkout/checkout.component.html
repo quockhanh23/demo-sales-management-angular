@@ -26,7 +26,7 @@
           <ng-container *ngIf="addressInUse != null">
             <p class="fw-semibold mb-1">{{addressInUse.address}}</p>
             <p class="text-muted-app mb-0">
-              {{addressInUse.province}}, {{addressInUse.district}}, {{addressInUse.ward}}
+              {{formatRegion(addressInUse)}}
             </p>
           </ng-container>
           <div *ngIf="addressLoadError" class="alert alert-danger mb-0" role="alert">
@@ -35,7 +35,7 @@
           </div>
           <div *ngIf="addressLoaded && addressInUse == null" class="alert alert-danger mb-0" role="alert">
             Bạn phải thêm địa chỉ giao hàng.
-            <span class="link-app" [routerLink]="['/detailUser']">Nhấn vào đây để đến trang cá nhân</span>
+            <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address'}">Nhấn vào đây để thêm địa chỉ</span>
           </div>
         </div>
       </div>

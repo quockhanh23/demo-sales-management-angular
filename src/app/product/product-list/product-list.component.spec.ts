@@ -100,4 +100,16 @@ describe('ProductListComponent', () => {
     late.flush({content: [], page: {totalPages: 2}});
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it('should add a product once on double click but allow another product meanwhile', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.addToCart({id: '1'});
+    component.addToCart({id: '1'});
+    component.addToCart({id: '2'});
+    const requests = http.match(r => r.url.includes('/add-to-cart'));
+    expect(requests.map(r => r.request.body.id)).toEqual(['1', '2']);
+    requests[0].flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    component.addToCart({id: '1'});
+    http.expectOne(r => r.url.includes('/add-to-cart') && r.body.id == '1');
+  });
 });

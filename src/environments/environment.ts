@@ -4,9 +4,7 @@
 
 export const environment = {
   production: false,
-  previousUrl: '',
-  apiUrlHttp: "http://localhost:8080",
-  apiUrlHttps: "https://localhost:8080"
+  apiUrlHttp: "http://localhost:8080"
 };
 
 /*

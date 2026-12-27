@@ -1,9 +1,9 @@
 import {Component, OnInit} from '@angular/core';
-import {trackById} from "../../shared/utils";
+import {getErrorMessage, setPreviousUrl, trackById} from "../../shared/utils";
 import {ProductDTO} from "../../models/product-dto";
 import {ProductService} from "../../services/product.service";
 import {ToastService} from "../../services/toast.service";
-import {environment} from "../../../environments/environment";
+import {AuthService} from "../../services/auth.service";
 
 /** Sản phẩm đã ẩn (ngừng bán): không có trong danh sách sản phẩm, admin mở bán lại hoặc xóa ở đây */
 @Component({
@@ -17,11 +17,12 @@ export class AdminInactiveProductComponent implements OnInit {
   products?: ProductDTO[]
   messageLoadError?: string
   isChanging = false
-  private readonly idUser = localStorage.getItem("id")
+  private readonly idUser = this.auth.idUser
 
   constructor(private productService: ProductService,
-              private toast: ToastService) {
-    environment.previousUrl = '/managementInactiveProduct';
+              private toast: ToastService,
+              private auth: AuthService) {
+    setPreviousUrl('/managementInactiveProduct');
   }
 
   ngOnInit(): void {
@@ -34,7 +35,7 @@ export class AdminInactiveProductComponent implements OnInit {
       this.messageLoadError = undefined;
     }, error => {
       this.products = undefined;
-      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách sản phẩm đã ẩn, vui lòng thử lại";
+      this.messageLoadError = getErrorMessage(error, "Không thể tải danh sách sản phẩm đã ẩn, vui lòng thử lại");
     })
   }
 
@@ -62,7 +63,7 @@ export class AdminInactiveProductComponent implements OnInit {
 
   private onError(error: any, message: string) {
     this.isChanging = false;
-    this.toast.show(error?.error?.message ?? message);
+    this.toast.show(getErrorMessage(error, message));
     // Server từ chối: sản phẩm có thể đã bị xóa ở nơi khác (mất mạng thì giữ nguyên)
     if (error?.status) this.getAllInactiveProduct();
   }

@@ -18,7 +18,8 @@ export class CommentService {
   }
 
   getAllCommentByProduct(idProduct: any, page: number): Observable<Page<Comment>> {
-    return this.http.get<Page<Comment>>(API_URL + `/get-comment-by-product?idProduct=${idProduct}&page=${page}&size=${PAGE_SIZE}`)
+    return this.http.get<Page<Comment>>(API_URL +
+      `/get-comment-by-product?idProduct=${idProduct}&page=${page}&size=${PAGE_SIZE}`)
   }
 
   createComment(commentDTO: CommentDTO): Observable<CommentDTO> {

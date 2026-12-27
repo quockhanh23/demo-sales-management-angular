@@ -23,6 +23,16 @@ describe('AdminControlComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should ask before locking an account but not before unlocking it', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    component.changeUserStatus({id: '2', username: 'an'}, 'BANED');
+    http.expectNone(r => r.url.includes('/user-action'));
+    component.changeUserStatus({id: '2', username: 'an'}, 'ACTIVE');
+    http.expectOne(r => r.url.includes('type=ACTIVE'));
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('should number users across pages and ignore an older page that arrives late', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);

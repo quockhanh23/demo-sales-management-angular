@@ -1,4 +1,5 @@
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {Router} from '@angular/router';
+import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
 
 import {ProductCreateComponent} from './product-create.component';
 import {HttpTestingController} from '@angular/common/http/testing';
@@ -44,6 +45,21 @@ describe('ProductCreateComponent', () => {
     http.expectOne(r => r.url.includes('/create-product'));
     expect(component.isSubmitting).toBeTrue();
   });
+
+  it('should go home after creating, unless the user has already left the page', fakeAsync(() => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.createProduct();
+    http.expectOne(r => r.url.includes('/create-product')).flush({});
+    tick(200);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    component.created = false;
+    component.createProduct();
+    fixture.destroy();
+    http.expectOne(r => r.url.includes('/create-product')).flush({});
+    tick(200);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  }));
 
   it('should reject images larger than 1MB without uploading', () => {
     const file = new File([new Uint8Array(1024 * 1024 + 1)], 'big.png');

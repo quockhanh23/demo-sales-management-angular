@@ -9,13 +9,7 @@
       <div>
         <h1 class="page-title d-flex align-items-center flex-wrap gap-2">
           Chi tiết đơn hàng
-          <span class="app-badge app-badge-info" *ngIf="'ORDER_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đặt hàng thành công</span>
-          <span class="app-badge app-badge-warning" *ngIf="'ORDER_CONFIRM' == orderPayment?.orderPaymentStatus">Đang giao hàng</span>
-          <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == orderPayment?.orderPaymentStatus">Đơn hàng hủy bỏ</span>
-          <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == orderPayment?.orderPaymentStatus">Đơn hàng trả về</span>
-          <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đã giao hàng</span>
-          <span *ngIf="isOverdue(orderPayment)" class="app-badge app-badge-danger">Quá hạn giao</span>
-          <span *ngIf="isReturnRequested(orderPayment)" class="app-badge app-badge-warning">Chờ duyệt trả hàng</span>
+          <app-order-status [order]="orderPayment"></app-order-status>
         </h1>
         <p class="page-subtitle" *ngIf="orderPayment">Mã đơn hàng: {{orderPayment.idShoppingCart}}</p>
       </div>
@@ -26,7 +20,7 @@
         <span class="material-icons">local_shipping</span>Xác nhận đơn hàng
       </button>
       <button *ngIf="checkDelivery()"
-              (click)="updateStatusPayment('DELIVERY_SUCCESSFUL')" [disabled]="isUpdating" type="button" class="btn btn-primary">
+              (click)="confirmDelivery()" [disabled]="isUpdating" type="button" class="btn btn-primary">
         <span class="material-icons">inventory</span>{{role == 'ROLE_ADMIN' ? 'Xác nhận đã giao hàng' : 'Đã nhận được hàng'}}
       </button>
       <button *ngIf="canReturn()" (click)="returnOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
@@ -116,12 +110,7 @@
             <dt>Họ tên người đặt hàng</dt>
             <dd>{{userOrder?.fullName}}</dd>
             <dt>Địa chỉ giao hàng</dt>
-            <dd *ngIf="deliveryAddress">
-              <span>{{deliveryAddress.province}}, </span>
-              <span>{{deliveryAddress.district}}, </span>
-              <span>{{deliveryAddress.ward}}, </span>
-              <span>{{deliveryAddress.address}}</span>
-            </dd>
+            <dd *ngIf="deliveryAddress">{{formatRegion(deliveryAddress)}}, {{deliveryAddress.address}}</dd>
           </dl>
         </div>
       </div>
@@ -169,13 +158,7 @@
           <ul class="timeline">
             <li *ngFor="let paymentHistory of orderPaymentHistories index as i">
               <div class="small text-muted-app mb-1">{{paymentHistory?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</div>
-              <span class="app-badge app-badge-info" *ngIf="'ORDER_SUCCESSFUL' == paymentHistory?.status">Đặt hàng thành công</span>
-              <span class="app-badge app-badge-warning" *ngIf="'ORDER_CONFIRM' == paymentHistory?.status">Đang giao hàng</span>
-              <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == paymentHistory?.status">Đơn hàng hủy bỏ</span>
-              <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == paymentHistory?.status">Đơn hàng trả về</span>
-              <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == paymentHistory?.status">Đã giao hàng</span>
-              <span class="app-badge app-badge-warning" *ngIf="'RETURN_REQUESTED' == paymentHistory?.event">Yêu cầu trả hàng</span>
-              <span class="app-badge app-badge-danger" *ngIf="'RETURN_REJECTED' == paymentHistory?.event">Từ chối trả hàng</span>
+              <app-order-status [status]="paymentHistory.status ?? paymentHistory.event"></app-order-status>
               <div class="small mt-1 order-note" *ngIf="paymentHistory?.note">Lý do: {{paymentHistory.note}}</div>
             </li>
           </ul>

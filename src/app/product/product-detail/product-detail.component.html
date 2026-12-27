@@ -2,10 +2,13 @@
 
 <main class="page" *ngIf="!isLoading && messageLoadError">
   <div class="app-card empty-state">
-    <span class="material-icons">search_off</span>
+    <span class="material-icons">{{productNotFound ? 'search_off' : 'cloud_off'}}</span>
     <h5>{{messageLoadError}}</h5>
-    <p>Sản phẩm có thể đã bị xóa hoặc đường dẫn không đúng.</p>
-    <a class="btn btn-primary" [routerLink]="['/']">
+    <p *ngIf="productNotFound">Sản phẩm có thể đã bị xóa hoặc đường dẫn không đúng.</p>
+    <button type="button" class="btn btn-primary" *ngIf="!productNotFound" (click)="detailProduct()">
+      <span class="material-icons">refresh</span>Thử lại
+    </button>
+    <a class="btn btn-primary" *ngIf="productNotFound" [routerLink]="['/']">
       <span class="material-icons">storefront</span>Về trang sản phẩm
     </a>
   </div>
@@ -85,7 +88,7 @@
 
         <div class="mb-4">
           <button type="button" class="btn btn-primary" *ngIf="idUser != null && product?.outOfStock == false && product?.status != 'INACTIVE'"
-                  (click)="addToCart()">
+                  [disabled]="isAddingToCart" (click)="addToCart()">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ hàng
           </button>
           <a class="btn btn-primary" [routerLink]="['/login']" [queryParams]="{returnUrl: '/detailProduct/' + idProduct}"

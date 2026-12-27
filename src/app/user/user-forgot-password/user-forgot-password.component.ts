@@ -1,4 +1,5 @@
 import {Component, OnInit} from '@angular/core';
+import {getErrorMessage} from "../../shared/utils";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UserService} from "../../services/user.service";
 import {Router} from "@angular/router";
@@ -43,7 +44,7 @@ export class UserForgotPasswordComponent implements OnInit {
       this.user = rs
     }, error => {
       this.isSubmitting = false
-      this.messageError = error?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
+      this.messageError = getErrorMessage(error, "Có lỗi xảy ra, vui lòng thử lại")
     });
   }
 

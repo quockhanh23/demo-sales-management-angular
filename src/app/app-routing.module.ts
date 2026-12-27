@@ -59,7 +59,6 @@ const routes: Routes = [
   {
     path: 'managementInactiveProduct', component: AdminInactiveProductComponent, canActivate: [adminGuard],
   },
-  // URL không tồn tại thì về trang chủ
   {
     path: '**', redirectTo: '',
   },

@@ -66,6 +66,27 @@ describe('ProductDetailComponent', () => {
     expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
   });
 
+  it('should offer a retry instead of saying the product was deleted when the network fails', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.includes('/detailProduct')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('đã bị xóa');
+    fixture.nativeElement.querySelector('.empty-state button').click();
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 50});
+    fixture.detectChanges();
+    expect(component.messageLoadError).toBeUndefined();
+    expect(fixture.nativeElement.textContent).toContain('Chi tiết sản phẩm');
+  });
+
+  it('should add to the cart once on double click', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.addToCart();
+    component.addToCart();
+    http.expectOne(r => r.url.includes('/add-to-cart')).flush(null);
+    component.addToCart();
+    http.expectOne(r => r.url.includes('/add-to-cart'));
+  });
+
   it('should discard typed values and the uploaded image when editing is cancelled', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 50});

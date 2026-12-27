@@ -24,16 +24,8 @@ describe('UserDetailComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should ignore districts and orders of an older selection', () => {
+  it('should ignore orders of an older selection', () => {
     const http = TestBed.inject(HttpTestingController);
-    component.selectedProvince = '1';
-    component.getAllDistrictByIdProvince('1');
-    component.selectedProvince = '2';
-    component.getAllDistrictByIdProvince('2');
-    http.expectOne(r => r.url.includes('/p/2')).flush({districts: [{code: 20, name: 'D2'}]});
-    http.expectOne(r => r.url.includes('/p/1')).flush({districts: [{code: 10, name: 'D1'}]});
-    expect(component.responseDataDistrict?.map(d => d.code)).toEqual([20]);
-
     component.getAllOrderPayment('ORDER_CONFIRM');
     component.getAllOrderPayment('DELIVERY_SUCCESSFUL');
     http.expectOne(r => r.url.endsWith('=DELIVERY_SUCCESSFUL')).flush({content: [{id: '2'}], page: {size: 10, number: 0, totalElements: 1, totalPages: 1}});
@@ -122,10 +114,80 @@ describe('UserDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Bạn chưa có đơn hàng nào');
   });
 
+  it('should not pull the user back when the password is changed after leaving the page', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.idUser = '1';
+    component.tab = 'password';
+    component.changePasswordForm.setValue({oldPassword: '123456', newPassword: '1234567', newPasswordConfirm: '1234567'});
+    component.toChangePassword();
+    fixture.destroy();
+    http.expectOne(r => r.url.includes('/change-password')).flush(null);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('should list districts and wards of the selection and offer a retry when loading fails', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.tab = 'address';
+    component.openNewAddress();
+    http.expectOne('assets/data/provinces.json').error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách tỉnh/thành phố');
+    fixture.nativeElement.querySelector('.new-address-form .link-app').click();
+    http.expectOne('assets/data/provinces.json').flush([
+      {code: 1, name: 'P1', districts: [{code: 10, name: 'D1', wards: [{code: 100, name: 'W1'}]}]},
+      {code: 2, name: 'P2', districts: [{code: 20, name: 'D2', wards: []}]},
+    ]);
+    fixture.detectChanges();
+    const select = (id: string, value: string) => {
+      const el: HTMLSelectElement = fixture.nativeElement.querySelector(id);
+      el.value = value;
+      el.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const options = (id: string) => Array.from<HTMLOptionElement>(fixture.nativeElement.querySelectorAll(id + ' option'))
+      .slice(1).map(o => o.textContent);
+    select('#province', '1');
+    expect(options('#district')).toEqual(['D1']);
+    select('#district', '10');
+    expect(options('#ward')).toEqual(['W1']);
+    select('#ward', '100');
+    expect(component.selectedWard).toBe('100');
+    select('#province', '2');
+    expect(options('#district')).toEqual(['D2']);
+    expect(options('#ward')).toEqual([]);
+    expect(component.selectedDistrict + component.selectedWard).toBe('');
+  });
+
+  it('should accept an island district without wards but still require a ward elsewhere', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.responseDataProvince = [{code: 1, name: 'P', districts: [
+      {code: 10, name: 'Huyện Lý Sơn', wards: []}, {code: 11, name: 'D', wards: [{code: 100, name: 'W'}]}]}];
+    component.selectedProvince = '1';
+    component.onProvinceChange('1');
+    component.specificAddress = 'Số 1';
+    component.selectedDistrict = '11';
+    component.onDistrictChange('11');
+    component.createAddress();
+    http.expectNone(r => r.url.includes('/create-address'));
+    expect(component.messageErrorAddress).toBeDefined();
+    component.selectedDistrict = '10';
+    component.onDistrictChange('10');
+    component.createAddress();
+    const req = http.expectOne(r => r.url.includes('/create-address'));
+    expect(req.request.body.district).toBe('Huyện Lý Sơn');
+    expect(req.request.body.ward).toBeUndefined();
+    expect(component.formatRegion({id: '1', province: 'P', district: 'Huyện Lý Sơn'})).toBe('P, Huyện Lý Sơn');
+  });
+
   it('should send one delete address request on double click', () => {
     const http = TestBed.inject(HttpTestingController);
     component.idUser = '1';
     component.address = [{id: '1'}, {id: '2'}];
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    component.deleteAddress('1');
+    http.expectNone(r => r.url.includes('/delete-address'));
+    confirmSpy.and.returnValue(true);
     component.deleteAddress('1');
     component.deleteAddress('1');
     http.expectOne(r => r.url.includes('/delete-address')).flush(null);

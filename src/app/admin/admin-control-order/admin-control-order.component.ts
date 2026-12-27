@@ -1,9 +1,9 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {getLastPageIfOutOfRange, isOverdue, isReturnRequested, parsePage, trackById} from "../../shared/utils";
+import {getErrorMessage, getLastPageIfOutOfRange, parsePage, setPreviousUrl, trackById} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
-import {environment} from "../../../environments/environment";
+import {AuthService} from "../../services/auth.service";
 
 /** Bộ lọc riêng, không phải trạng thái đơn: đơn đã giao đang chờ duyệt trả hàng */
 const RETURN_REQUESTED = 'RETURN_REQUESTED';
@@ -16,8 +16,6 @@ const RETURN_REQUESTED = 'RETURN_REQUESTED';
 export class AdminControlOrderComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
-  readonly isOverdue = isOverdue;
-  readonly isReturnRequested = isReturnRequested;
 
   orderPayments?: OrderPayment[]
   idUser: any
@@ -39,8 +37,9 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
   ]
   constructor(private orderPaymentService: OrderPaymentService,
               private router: Router,
-              private activatedRoute: ActivatedRoute) {
-    this.idUser = localStorage.getItem("id")
+              private activatedRoute: ActivatedRoute,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
   }
 
   ngOnInit(): void {
@@ -80,8 +79,7 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     this.loadStarted = true;
     this.selectedStatus = status;
     this.currentPage = page;
-    environment.previousUrl = this.router
-      .createUrlTree(['/managementOrder'], {queryParams: this.urlParams}).toString();
+    setPreviousUrl(this.router.createUrlTree(['/managementOrder'], {queryParams: this.urlParams}).toString());
     const orders = status == RETURN_REQUESTED
       ? this.orderPaymentService.getAllReturnRequested(this.idUser, page)
       : this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus(this.idUser, status, page);
@@ -99,7 +97,7 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     }, error => {
       if (request !== this.lastRequest) return;
       this.orderPayments = undefined;
-      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách đơn hàng, vui lòng thử lại";
+      this.messageLoadError = getErrorMessage(error, "Không thể tải danh sách đơn hàng, vui lòng thử lại");
     })
   }
 }

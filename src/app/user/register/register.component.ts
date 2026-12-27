@@ -1,9 +1,10 @@
-import {Component, OnInit} from '@angular/core';
-import {getLoginBackUrl} from "../../shared/utils";
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {getErrorMessage, getLoginBackUrl} from "../../shared/utils";
 import {FormBuilder, FormControl, FormGroup, Validators} from "@angular/forms";
 import {UserService} from "../../services/user.service";
 import {ActivatedRoute, Router} from "@angular/router";
 import {User} from "../../models/user";
+import {ToastService} from "../../services/toast.service";
 import {whitespaceValidator} from "../../shared/validators";
 
 @Component({
@@ -11,10 +12,11 @@ import {whitespaceValidator} from "../../shared/validators";
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent implements OnInit, OnDestroy {
 
   messageErrorRegister?: string
   isSubmitting = false
+  private destroyed = false
   userForm: FormGroup = this.formBuilder.group({
     username: new FormControl('', [Validators.required, whitespaceValidator()]),
     password: new FormControl('', [Validators.required, whitespaceValidator()]),
@@ -28,10 +30,15 @@ export class RegisterComponent implements OnInit {
   constructor(private userService: UserService,
               private router: Router,
               private activatedRoute: ActivatedRoute,
-              private formBuilder: FormBuilder,) {
+              private formBuilder: FormBuilder,
+              private toast: ToastService) {
   }
 
   ngOnInit(): void {
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
   }
 
   register() {
@@ -52,11 +59,16 @@ export class RegisterComponent implements OnInit {
 
     this.isSubmitting = true
     this.userService.register(userRequest).subscribe(() => {
+      // Đã sang trang khác trong lúc chờ: chỉ báo ngắn, không kéo người dùng về trang đăng nhập
+      if (this.destroyed) {
+        this.toast.show("Đăng ký thành công, bạn có thể đăng nhập");
+        return;
+      }
       alert("Đăng ký thành công, chuyển đến trang đăng nhập")
       this.router.navigate(["/login"], {queryParamsHandling: "preserve"}).then();
     }, errorObject => {
       this.isSubmitting = false
-      this.messageErrorRegister = errorObject?.error?.message ?? "Có lỗi xảy ra, vui lòng thử lại"
+      this.messageErrorRegister = getErrorMessage(errorObject, "Có lỗi xảy ra, vui lòng thử lại")
     })
   }
 

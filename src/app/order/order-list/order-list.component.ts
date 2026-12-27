@@ -1,10 +1,10 @@
 import {Component, OnInit} from '@angular/core';
-import {getOverStockMessage, isOverStock, trackById} from "../../shared/utils";
+import {getErrorMessage, getOverStockMessage, isOverStock, setPreviousUrl, trackById} from "../../shared/utils";
 import {OrderService} from "../../services/order.service";
 import {ShoppingCartDetailDTO} from "../../models/ShoppingCartDetailDTO";
-import {environment} from "../../../environments/environment";
 import {ErrorObject} from "../../models/error-object";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 @Component({
   selector: 'app-order-list',
@@ -26,9 +26,10 @@ export class OrderListComponent implements OnInit {
   private lastRequest = 0;
 
   constructor(private orderService: OrderService,
-              private toast: ToastService) {
-    this.idUser = localStorage.getItem("id")
-    environment.previousUrl = window.location.pathname;
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
+    setPreviousUrl(window.location.pathname);
   }
 
   ngOnInit(): void {
@@ -55,7 +56,7 @@ export class OrderListComponent implements OnInit {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
       this.getAllOrderByUser()
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")
+      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
       this.reloadAfterError(error);
     })
   }
@@ -74,7 +75,7 @@ export class OrderListComponent implements OnInit {
     }, error => {
       if (request !== this.lastRequest) return;
       this.isLoading = false;
-      const message = error?.error?.message ?? "Không thể tải giỏ hàng, vui lòng thử lại";
+      const message = getErrorMessage(error, "Không thể tải giỏ hàng, vui lòng thử lại");
       // Đã có danh sách thì giữ lại và báo ngắn; chưa có thì hiện lỗi thay cho "giỏ hàng trống"
       if (this.count > 0) this.toast.show(message);
       else this.messageLoadError = message;
@@ -93,7 +94,7 @@ export class OrderListComponent implements OnInit {
     }, er => {
       this.errorObject = {
         idProduct: idProduct,
-        messageError: er?.error?.message ?? "Không thể tăng số lượng",
+        messageError: getErrorMessage(er, "Không thể tăng số lượng"),
       };
       this.reloadAfterError(er);
     })
@@ -104,7 +105,7 @@ export class OrderListComponent implements OnInit {
       this.getAllOrderByUser()
       this.errorObject = undefined
     }, error => {
-      this.toast.show(error?.error?.message ?? "Không thể giảm số lượng")
+      this.toast.show(getErrorMessage(error, "Không thể giảm số lượng"))
       this.reloadAfterError(error);
     })
   }

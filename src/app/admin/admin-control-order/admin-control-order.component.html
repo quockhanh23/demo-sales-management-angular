@@ -48,15 +48,7 @@
           <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>
           <td class="text-muted-app">{{pay?.estimatedDelivery | date:"dd/MM/yyyy"}}</td>
           <td>
-            <span *ngIf="pay?.orderPaymentStatus == 'ORDER_SUCCESSFUL'" class="app-badge app-badge-info">Đặt hàng thành công</span>
-            <span *ngIf="pay?.orderPaymentStatus == 'ORDER_CONFIRM'" class="app-badge app-badge-warning">Đang giao hàng</span>
-            <span *ngIf="pay?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL'" class="app-badge app-badge-success">Đã giao hàng</span>
-            <span class="app-badge app-badge-danger"
-                  *ngIf="pay?.orderPaymentStatus == 'ORDER_CANCELLED'">Đã hủy</span>
-            <span class="app-badge app-badge-danger"
-                  *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
-            <span *ngIf="isOverdue(pay)" class="app-badge app-badge-danger">Quá hạn giao</span>
-            <span *ngIf="isReturnRequested(pay)" class="app-badge app-badge-warning">Chờ duyệt trả hàng</span>
+            <app-order-status [order]="pay"></app-order-status>
           </td>
           <td>
             <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="btn btn-sm btn-outline-primary">

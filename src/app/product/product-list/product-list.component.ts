@@ -1,13 +1,13 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {parsePage, trackById} from "../../shared/utils";
+import {getErrorMessage, parsePage, setPreviousUrl, trackById} from "../../shared/utils";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
 import {OrderService} from "../../services/order.service";
-import {environment} from "../../../environments/environment";
 import {PageImpl} from "../../models/page-impl";
 import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
+import {AuthService} from "../../services/auth.service";
 
 
 @Component({
@@ -23,6 +23,8 @@ export class ProductListComponent implements OnInit, OnDestroy {
   products?: ProductDTO[]
   idUser: any
   countProductOfUser = 0
+  /** Các sản phẩm đang chờ thêm vào giỏ, để bấm đúp không thêm 2 lần */
+  readonly addingIds = new Set<ProductDTO['id']>();
   currentPage: number = 0;
   readonly pageSize = 8;
   isLoading: boolean = true;
@@ -46,8 +48,9 @@ export class ProductListComponent implements OnInit, OnDestroy {
               private formBuilder: FormBuilder,
               private router: Router,
               private activatedRoute: ActivatedRoute,
-              private toast: ToastService) {
-    this.idUser = localStorage.getItem("id")
+              private toast: ToastService,
+              private auth: AuthService) {
+    this.idUser = this.auth.idUser
   }
 
   ngOnInit(): void {
@@ -105,7 +108,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
     const queryParams = this.toQueryParams(page, productName, stock);
     this.shownParams = JSON.stringify(queryParams);
     this.currentUrl = this.router.createUrlTree(['/'], {queryParams}).toString();
-    environment.previousUrl = this.currentUrl;
+    setPreviousUrl(this.currentUrl);
     this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
       if (request !== this.lastRequest) return;
       // Trang không còn tồn tại (ví dụ sản phẩm vừa bán hết): về trang cuối
@@ -122,18 +125,22 @@ export class ProductListComponent implements OnInit, OnDestroy {
     }, error => {
       if (request !== this.lastRequest) return;
       this.products = undefined;
-      this.messageLoadError = error?.error?.message ?? "Không thể tải danh sách sản phẩm, vui lòng thử lại";
+      this.messageLoadError = getErrorMessage(error, "Không thể tải danh sách sản phẩm, vui lòng thử lại");
       this.isLoading = false;
     })
   }
 
   addToCart(product: ProductDTO) {
+    if (this.addingIds.has(product.id)) return;
+    this.addingIds.add(product.id);
     this.orderService.addToCart(this.idUser, product).subscribe(() => {
+      this.addingIds.delete(product.id);
       this.toast.show("Thêm sản phẩm vào giỏ hàng thành công")
       this.getAllProductsInCartByUser()
     }, error => {
+      this.addingIds.delete(product.id);
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
-      this.toast.show(error?.error?.message ?? "Không thể thêm sản phẩm vào giỏ hàng")
+      this.toast.show(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
     })
   }
 

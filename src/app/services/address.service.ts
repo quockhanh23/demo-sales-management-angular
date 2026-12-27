@@ -4,11 +4,9 @@ import {Observable} from "rxjs";
 import {Address} from "../models/address";
 import {environment} from "../../environments/environment";
 import {Province} from "../models/province";
-import {District} from "../models/district";
-import {Ward} from "../models/Ward";
 
 const API_URL = environment.apiUrlHttp + "/api/address"
-const EXTERNAL_API_URL = "https://provinces.open-api.vn/api/v1";
+const PROVINCES_URL = "assets/data/provinces.json";
 
 @Injectable({
   providedIn: 'root'
@@ -42,21 +40,7 @@ export class AddressService {
     return this.httpClient.delete<Address>(API_URL + `/delete-address?idUser=${idUser}&idAddress=${idAddress}`)
   }
 
-  getAllProvince() {
-    return this.httpClient.get<Province[]>(
-      `${EXTERNAL_API_URL}/?depth=1`
-    );
-  }
-
-  getAllDistrictByIdProvince(provinceId: string) {
-    return this.httpClient.get<Province>(
-      `${EXTERNAL_API_URL}/p/${provinceId}?depth=2`
-    );
-  }
-
-  getAllWardsByIdDistrict(districtId: string) {
-    return this.httpClient.get<District>(
-      `${EXTERNAL_API_URL}/d/${districtId}?depth=2`
-    );
+  getAllProvince(): Observable<Province[]> {
+    return this.httpClient.get<Province[]>(PROVINCES_URL)
   }
 }
