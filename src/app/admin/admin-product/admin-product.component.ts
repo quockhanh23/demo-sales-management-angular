@@ -33,6 +33,8 @@ export class AdminProductComponent implements OnInit, OnDestroy {
   selectedFilter = 'ALL'
   /** Từ khóa đang áp dụng; chữ mới gõ mà chưa bấm Tìm thì chưa tính */
   keyword = ''
+  /** Mở từ trang Tổng quan (?from=dashboard) thì nút quay lại về đó, còn lại về trang chủ */
+  fromDashboard = false
   currentPage = 0
   totalPages = 0
   totalProducts = 0
@@ -64,7 +66,10 @@ export class AdminProductComponent implements OnInit, OnDestroy {
       const filter = this.filters.some(f => f.value == value) ? value! : 'ALL';
       const keyword = params.get('keyword') ?? '';
       const page = parsePage(params.get('page'));
-      if (this.loadStarted && filter == this.selectedFilter && keyword == this.keyword && page == this.currentPage) return;
+      const fromDashboard = params.get('from') == 'dashboard';
+      if (this.loadStarted && filter == this.selectedFilter && keyword == this.keyword && page == this.currentPage
+        && fromDashboard == this.fromDashboard) return;
+      this.fromDashboard = fromDashboard;
       this.loadProducts(filter, keyword, page);
     });
   }
@@ -155,6 +160,7 @@ export class AdminProductComponent implements OnInit, OnDestroy {
       filter: this.selectedFilter == 'ALL' ? null : this.selectedFilter,
       keyword: this.keyword || null,
       page: this.currentPage > 0 ? this.currentPage + 1 : null,
+      from: this.fromDashboard ? 'dashboard' : null,
     };
   }
 

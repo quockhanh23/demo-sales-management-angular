@@ -40,6 +40,8 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
   customer?: User
   readonly searchForm = this.formBuilder.nonNullable.group({keyword: '', fromDate: '', toDate: ''});
   messageLoadError?: string
+  /** Mở từ trang Tổng quan (?from=dashboard) thì nút quay lại về đó, còn lại về trang chủ */
+  fromDashboard = false
   currentPage = 0
   totalPages = 0
   totalOrders = 0
@@ -71,8 +73,11 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     this.activatedRoute.queryParamMap.subscribe(params => {
       const filter = this.readFilter(params);
       const page = parsePage(params.get('page'));
-      const isSame = JSON.stringify(filter) == JSON.stringify(this.filter) && page == this.currentPage;
+      const fromDashboard = params.get('from') == 'dashboard';
+      const isSame = JSON.stringify(filter) == JSON.stringify(this.filter) && page == this.currentPage
+        && fromDashboard == this.fromDashboard;
       if (this.loadStarted && isSame) return;
+      this.fromDashboard = fromDashboard;
       this.loadOrders(filter, page);
     });
   }
@@ -112,6 +117,7 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     const params: Params = {};
     Object.entries(this.filter).forEach(([key, value]) => params[key] = value || null);
     params['page'] = this.currentPage > 0 ? this.currentPage + 1 : null;
+    params['from'] = this.fromDashboard ? 'dashboard' : null;
     return params;
   }
 

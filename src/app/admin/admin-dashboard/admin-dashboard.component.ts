@@ -35,11 +35,12 @@ export class AdminDashboardComponent implements OnInit {
       this.dashboard = rs;
       this.maxRevenue = Math.max(0, ...rs.dailyRevenues.map(day => day.revenue));
       const orders = '/managementOrder';
+      const from = 'dashboard'; // để nút quay lại ở trang đó về đây
       this.tasks = [
-        {label: 'Đơn chờ xác nhận', icon: 'pending_actions', count: rs.waitingConfirmOrders, link: orders, queryParams: {status: 'ORDER_SUCCESSFUL'}},
-        {label: 'Chờ duyệt trả hàng', icon: 'assignment_return', count: rs.returnRequestedOrders, link: orders, queryParams: {status: 'RETURN_REQUESTED'}},
-        {label: 'Đơn quá hạn giao', icon: 'schedule', count: rs.overdueOrders, link: orders, queryParams: {status: 'OVERDUE'}},
-        {label: 'Sản phẩm sắp hết', icon: 'inventory_2', count: rs.lowStockProducts, link: '/managementProduct', queryParams: {filter: 'LOW_STOCK'}},
+        {label: 'Đơn chờ xác nhận', icon: 'pending_actions', count: rs.waitingConfirmOrders, link: orders, queryParams: {status: 'ORDER_SUCCESSFUL', from}},
+        {label: 'Chờ duyệt trả hàng', icon: 'assignment_return', count: rs.returnRequestedOrders, link: orders, queryParams: {status: 'RETURN_REQUESTED', from}},
+        {label: 'Đơn quá hạn giao', icon: 'schedule', count: rs.overdueOrders, link: orders, queryParams: {status: 'OVERDUE', from}},
+        {label: 'Sản phẩm sắp hết', icon: 'inventory_2', count: rs.lowStockProducts, link: '/managementProduct', queryParams: {filter: 'LOW_STOCK', from}},
       ];
     }, error => {
       this.dashboard = undefined;

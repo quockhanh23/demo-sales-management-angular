@@ -72,4 +72,22 @@ describe('AdminProductComponent', () => {
     http.expectOne(r => r.url.endsWith('status=ACTIVE')).flush({});
     http.expectNone(r => r.url.includes('/get-admin-product'));
   });
+
+  it('should go back to the dashboard when opened from it, even after changing the filter', async () => {
+    const back = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.btn-back').getAttribute('href');
+    };
+    expect(back()).toBe('/');
+    await fixture.ngZone!.run(() => TestBed.inject(Router).navigate([], {queryParams: {from: 'dashboard'}}));
+    expect(back()).toBe('/dashboard');
+    component.keywordControl.setValue('xe');
+    component.search();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?keyword=xe&from=dashboard');
+    expect(getPreviousQueryParams()['from']).toBe('dashboard');
+    await fixture.ngZone!.run(() => TestBed.inject(Router).navigate([], {queryParams: {}}));
+    expect(back()).toBe('/');
+    http.match(() => true);
+  });
 });

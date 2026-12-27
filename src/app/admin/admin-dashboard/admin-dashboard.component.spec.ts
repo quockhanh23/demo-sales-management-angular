@@ -32,7 +32,7 @@ describe('AdminDashboardComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('1,500,000 VNĐ');
     expect(Array.from(el.querySelectorAll<HTMLElement>('.chart-bar')).map(b => b.style.height)).toEqual(['0%', '100%', '50%']);
-    expect(Array.from(el.querySelectorAll('.task')).map(a => a.getAttribute('href'))).toContain('/managementOrder?status=OVERDUE');
+    expect(Array.from(el.querySelectorAll('.task')).map(a => a.getAttribute('href'))).toContain('/managementOrder?status=OVERDUE&from=dashboard');
     expect(el.querySelectorAll('.best-sellers a').length).toBe(1); // sản phẩm đã xóa không có link
   });
 

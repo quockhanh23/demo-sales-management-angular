@@ -107,4 +107,24 @@ describe('AdminControlOrderComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nguyễn An (an)');
   });
+
+  it('should go back to the dashboard when opened from it, even after changing the filter', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.ngOnInit();
+    const back = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.btn-back').getAttribute('href');
+    };
+    expect(back()).toBe('/');
+    await fixture.ngZone!.run(() => TestBed.inject(Router).navigate([], {queryParams: {from: 'dashboard'}}));
+    expect(back()).toBe('/dashboard');
+    component.getAllOrderPayment('ORDER_CONFIRM');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?status=ORDER_CONFIRM&from=dashboard');
+    expect(getPreviousQueryParams()['from']).toBe('dashboard');
+    await fixture.ngZone!.run(() => TestBed.inject(Router).navigate([], {queryParams: {}}));
+    expect(back()).toBe('/');
+    http.match(() => true);
+  });
 });

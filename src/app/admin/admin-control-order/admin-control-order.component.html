@@ -3,7 +3,9 @@
 <main class="page">
   <div class="page-header">
     <div class="page-header-left">
-      <a *ngIf="!filter.idCustomer" class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+      <a *ngIf="!filter.idCustomer" class="btn-back" [routerLink]="[fromDashboard ? '/dashboard' : '/']"
+         [title]="fromDashboard ? 'Quay lại tổng quan' : 'Quay lại trang chủ'"
+         [attr.aria-label]="fromDashboard ? 'Quay lại tổng quan' : 'Quay lại trang chủ'">
         <span class="material-icons">arrow_back</span>
       </a>
       <a *ngIf="filter.idCustomer" class="btn-back" [routerLink]="['/managementUser']"
