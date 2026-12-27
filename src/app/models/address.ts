@@ -6,6 +6,9 @@ export interface Address {
   province?: string;
   district?: string;
   ward?: string;
+  /** Người nhận hàng; không có với địa chỉ tạo trước khi có 2 trường này */
+  receiverName?: string;
+  receiverPhone?: string;
   idUser?: string;
   inUse?: boolean
 }

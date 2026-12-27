@@ -24,9 +24,16 @@
         </div>
         <div class="app-card-body">
           <ng-container *ngIf="addressInUse != null">
-            <p class="fw-semibold mb-1">{{addressInUse.address}}</p>
+            <p class="fw-semibold mb-1" *ngIf="addressInUse.receiverName">
+              {{addressInUse.receiverName}} · {{addressInUse.receiverPhone}}
+            </p>
+            <p class="mb-1">{{addressInUse.address}}</p>
             <p class="text-muted-app mb-0">
               {{formatRegion(addressInUse)}}
+            </p>
+            <p class="form-hint mb-0 mt-2" *ngIf="!addressInUse.receiverName">
+              Địa chỉ chưa có người nhận, cửa hàng sẽ liên hệ theo thông tin tài khoản.
+              <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address'}">Cập nhật người nhận</span>
             </p>
           </ng-container>
           <div *ngIf="addressLoadError" class="alert alert-danger mb-0" role="alert">

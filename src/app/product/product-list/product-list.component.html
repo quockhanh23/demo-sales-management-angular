@@ -25,6 +25,22 @@
     <button type="submit" class="btn btn-primary">
       <span class="material-icons">search</span>Tìm kiếm
     </button>
+    <div class="filter-row">
+      <select id="category" formControlName="idCategory" class="form-select filter-select" aria-label="Danh mục" (change)="search()">
+        <option value="">Tất cả danh mục</option>
+        <option *ngFor="let c of categories; trackBy: trackById" [value]="c.id">{{c.content}}</option>
+      </select>
+      <input id="minPrice" formControlName="minPrice" class="form-control filter-price" type="number" min="0"
+             placeholder="Giá từ (VNĐ)" aria-label="Giá từ">
+      <input id="maxPrice" formControlName="maxPrice" class="form-control filter-price" type="number" min="0"
+             placeholder="Giá đến (VNĐ)" aria-label="Giá đến">
+      <select id="sort" formControlName="sort" class="form-select filter-select" aria-label="Sắp xếp" (change)="search()">
+        <option *ngFor="let s of sorts" [value]="s.value">{{s.label}}</option>
+      </select>
+      <button type="button" class="btn btn-light" *ngIf="isFiltered" (click)="clearFilter()">
+        <span class="material-icons">filter_alt_off</span>Xóa bộ lọc
+      </button>
+    </div>
   </form>
 
   <div class="product-grid animate-bottom" *ngIf="products && products.length > 0">

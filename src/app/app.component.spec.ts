@@ -1,5 +1,6 @@
-import {TestBed} from '@angular/core/testing';
+import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {AppComponent} from './app.component';
+import {ToastService} from './services/toast.service';
 import {TEST_IMPORTS} from './testing/test-imports';
 
 describe('AppComponent', () => {
@@ -19,4 +20,21 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('app-footer')).not.toBeNull();
     expect(compiled.querySelector('app-toast')).not.toBeNull();
   });
+
+  it('should tell an error toast from a success toast', fakeAsync(() => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const toast = TestBed.inject(ToastService);
+    const box = () => {
+      tick();
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('#snackbar')!;
+    };
+    toast.error('Lỗi');
+    expect(box().className).toBe('show error');
+    expect(box().textContent).toContain('Lỗi');
+    toast.show('Xong');
+    expect(box().className).toBe('show');
+    tick(3000);
+    expect(box().className).toBe('');
+  }));
 });

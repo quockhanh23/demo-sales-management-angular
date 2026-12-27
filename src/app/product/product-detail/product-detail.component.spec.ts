@@ -3,6 +3,8 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {ProductDetailComponent} from './product-detail.component';
 import {HttpTestingController} from '@angular/common/http/testing';
+import {ActivatedRoute, convertToParamMap} from '@angular/router';
+import {Subject} from 'rxjs';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 import {ToastService} from '../../services/toast.service';
 
@@ -164,7 +166,7 @@ describe('ProductDetailComponent', () => {
 
   it('should reject an image over 1MB without uploading it', () => {
     const http = TestBed.inject(HttpTestingController);
-    const toast = spyOn(TestBed.inject(ToastService), 'show');
+    const toast = spyOn(TestBed.inject(ToastService), 'error');
     const big = new File([new Uint8Array(1024 * 1024 + 1)], 'a.png');
     component.selectFile({target: {files: {item: () => big}, value: 'a.png'}});
     http.expectNone(r => r.url.includes('/uploadInProject'));
@@ -339,5 +341,40 @@ describe('ProductDetailComponent', () => {
     http.expectOne(r => r.url.includes('/get-star-count')).flush([{star: '4', count: 7}]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('7 đánh giá');
+  });
+
+  it('should show other products of the same category', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idProduct = '1';
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({id: 1, productName: 'A', price: '1000', idCategory: 7});
+    http.expectOne(r => r.url.includes('/getAllProduct') && r.url.endsWith('size=5&idCategory=7'))
+      .flush({content: [1, 2, 3, 4, 5].map(id => ({id, productName: 'SP' + id}))});
+    fixture.detectChanges();
+    const names = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.related .product-card-name'));
+    expect(names.map(n => n.textContent)).toEqual(['SP2', 'SP3', 'SP4', 'SP5']);
+  });
+
+  it('should ignore a slow response of the previous product', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const params = new Subject<any>();
+    spyOnProperty(TestBed.inject(ActivatedRoute), 'paramMap').and.returnValue(params);
+    component.ngOnInit();
+    http.match(() => true);
+    params.next(convertToParamMap({id: '1'}));
+    const first = http.expectOne(r => r.url.endsWith('/detailProduct?idProduct=1'));
+    params.next(convertToParamMap({id: '2'}));
+    expect(first.cancelled).toBeTrue();
+    http.expectOne(r => r.url.endsWith('/detailProduct?idProduct=2')).flush({id: 2, productName: 'B'});
+    expect(component.product?.productName).toBe('B');
+  });
+
+  it('should put the product name in the browser tab, but not after leaving the page', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({id: 1, productName: 'Gấu bông'});
+    expect(document.title).toBe('Gấu bông | Cửa hàng đồ chơi');
+    component.detailProduct();
+    const late = http.expectOne(r => r.url.includes('/detailProduct'));
+    fixture.destroy();
+    expect(late.cancelled).toBeTrue();
   });
 });

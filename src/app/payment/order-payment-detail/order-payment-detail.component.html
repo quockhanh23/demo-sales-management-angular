@@ -23,6 +23,9 @@
               (click)="confirmDelivery()" [disabled]="isUpdating" type="button" class="btn btn-primary">
         <span class="material-icons">inventory</span>{{role == 'ROLE_ADMIN' ? 'Xác nhận đã giao hàng' : 'Đã nhận được hàng'}}
       </button>
+      <button *ngIf="canReorder()" (click)="reorder()" [disabled]="isReordering" type="button" class="btn btn-outline-primary">
+        <span class="material-icons">replay</span>Mua lại
+      </button>
       <button *ngIf="canReturn()" (click)="returnOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
         <span class="material-icons">assignment_return</span>{{returnLabel}}
       </button>
@@ -109,6 +112,13 @@
             <dd>{{userOrder?.username}}</dd>
             <dt>Họ tên người đặt hàng</dt>
             <dd>{{userOrder?.fullName}}</dd>
+            <!-- Địa chỉ cũ chưa có người nhận thì dùng thông tin người đặt -->
+            <dt>Người nhận</dt>
+            <dd>{{deliveryAddress && (deliveryAddress.receiverName || userOrder?.fullName)}}</dd>
+            <dt>Số điện thoại nhận hàng</dt>
+            <dd>
+              <a class="link-app" *ngIf="deliveryAddress && (deliveryAddress.receiverPhone || userOrder?.phone) as phone" [href]="'tel:' + phone">{{phone}}</a>
+            </dd>
             <dt>Địa chỉ giao hàng</dt>
             <dd *ngIf="deliveryAddress">{{formatRegion(deliveryAddress)}}, {{deliveryAddress.address}}</dd>
           </dl>

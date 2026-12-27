@@ -5,9 +5,17 @@ import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
 import {OrderService} from "../../services/order.service";
 import {PageImpl} from "../../models/page-impl";
-import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
+import {FormBuilder} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
 import {AuthService} from "../../services/auth.service";
+import {CategoryService} from "../../services/category.service";
+import {Category} from "../../models/category";
+import {ProductSearch, ProductSort} from "../../models/product-search";
+import {PRICE_MAX_DIGITS} from "../../shared/validators";
+
+const NO_FILTER = {
+  productName: '', stock: '1', idCategory: '', minPrice: '', maxPrice: '', sort: 'NEWEST' as ProductSort
+};
 
 
 @Component({
@@ -36,15 +44,19 @@ export class ProductListComponent implements OnInit, OnDestroy {
   /** Query params của danh sách đang hiển thị, để biết URL có đổi so với màn hình hay không */
   private shownParams?: string;
   /** Bộ lọc đang áp dụng. Chữ mới gõ mà chưa bấm Tìm thì chưa tính, để chuyển trang không nhảy sang từ khoá khác */
-  private filter = {productName: '', stock: '1'};
+  private filter: Required<ProductSearch> = NO_FILTER;
+  categories?: Category[]
+  readonly sorts: { value: ProductSort, label: string }[] = [
+    {value: 'NEWEST', label: 'Mới nhất'},
+    {value: 'PRICE_ASC', label: 'Giá thấp đến cao'},
+    {value: 'PRICE_DESC', label: 'Giá cao đến thấp'},
+  ];
 
-  searchForm: FormGroup = this.formBuilder.group({
-    productName: new FormControl(''),
-    stock: new FormControl('1'),
-  });
+  searchForm = this.formBuilder.nonNullable.group(NO_FILTER);
 
   constructor(private productService: ProductService,
               private orderService: OrderService,
+              private categoryService: CategoryService,
               private formBuilder: FormBuilder,
               private router: Router,
               private activatedRoute: ActivatedRoute,
@@ -57,14 +69,22 @@ export class ProductListComponent implements OnInit, OnDestroy {
     // Trang, từ khoá và bộ lọc nằm trên URL: mở lại, tải lại trang hay bấm Back đều giữ nguyên
     this.activatedRoute.queryParamMap.subscribe(params => {
       this.currentPage = parsePage(params.get('page'));
-      const stock = params.get('stock') == '0' ? '0' : '1';
-      const productName = params.get('productName') ?? '';
-      if (this.shownParams === JSON.stringify(this.toQueryParams(this.currentPage, productName, stock))) return;
-      this.searchForm.setValue({productName, stock});
-      this.filter = {productName, stock};
+      const filter: Required<ProductSearch> = {
+        productName: params.get('productName') ?? '',
+        stock: params.get('stock') == '0' ? '0' : '1',
+        idCategory: /^\d{1,18}$/.test(params.get('category') ?? '') ? params.get('category')! : '',
+        minPrice: this.parsePrice(params.get('minPrice')) ?? '',
+        maxPrice: this.parsePrice(params.get('maxPrice')) ?? '',
+        sort: this.sorts.find(s => s.value == params.get('sort'))?.value ?? 'NEWEST',
+      };
+      if (this.shownParams === JSON.stringify(this.toQueryParams(this.currentPage, filter))) return;
+      this.searchForm.setValue(filter);
+      this.filter = filter;
       this.getAllProduct(this.currentPage, this.pageSize);
     });
     this.getAllProductsInCartByUser()
+    // Không tải được danh mục thì chỉ mất ô lọc theo danh mục, danh sách sản phẩm vẫn xem bình thường
+    this.categoryService.getAllCategory().subscribe({next: rs => this.categories = rs, error: () => {}});
   }
 
   ngOnDestroy(): void {
@@ -73,12 +93,31 @@ export class ProductListComponent implements OnInit, OnDestroy {
   }
 
   /** Giá trị mặc định để null cho URL gọn; số trang trên URL tính từ 1 */
-  private toQueryParams(page: number, productName: string, stock: string) {
+  private toQueryParams(page: number, filter: Required<ProductSearch>) {
     return {
       page: page > 0 ? page + 1 : null,
-      productName: productName || null,
-      stock: stock == '0' ? '0' : null,
+      productName: filter.productName || null,
+      stock: filter.stock == '0' ? '0' : null,
+      category: filter.idCategory || null,
+      minPrice: filter.minPrice || null,
+      maxPrice: filter.maxPrice || null,
+      sort: filter.sort == 'NEWEST' ? null : filter.sort,
     };
+  }
+
+  /** Giá trong ô nhập hoặc trên URL; để trống thì trả về '', không hợp lệ thì trả về undefined */
+  private parsePrice(value: unknown): string | undefined {
+    const price = String(value ?? '').trim();
+    return price == '' || (/^\d+$/.test(price) && price.length <= PRICE_MAX_DIGITS) ? price : undefined;
+  }
+
+  get isFiltered(): boolean {
+    return Object.values(this.toQueryParams(0, this.filter)).some(value => value != null);
+  }
+
+  clearFilter() {
+    this.searchForm.setValue(NO_FILTER);
+    this.search();
   }
 
   get totalPages(): number {
@@ -95,21 +134,28 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
   /** Tìm kiếm / đổi bộ lọc: luôn quay về trang đầu */
   search() {
-    this.filter = {
-      productName: (this.searchForm.value.productName ?? '').trim(),
-      stock: this.searchForm.value.stock ?? '1',
-    };
+    const form = this.searchForm.getRawValue();
+    const minPrice = this.parsePrice(form.minPrice);
+    const maxPrice = this.parsePrice(form.maxPrice);
+    if (minPrice === undefined || maxPrice === undefined) {
+      this.toast.error(`Giá phải là số nguyên không âm, tối đa ${PRICE_MAX_DIGITS} chữ số`);
+      return;
+    }
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+      this.toast.error("Giá từ không được lớn hơn giá đến");
+      return;
+    }
+    this.filter = {...form, productName: form.productName.trim(), minPrice, maxPrice};
     this.goToPage(0);
   }
 
   getAllProduct(page: any, size: any) {
     const request = ++this.lastRequest;
-    const {productName, stock} = this.filter;
-    const queryParams = this.toQueryParams(page, productName, stock);
+    const queryParams = this.toQueryParams(page, this.filter);
     this.shownParams = JSON.stringify(queryParams);
     this.currentUrl = this.router.createUrlTree(['/'], {queryParams}).toString();
     setPreviousUrl(this.currentUrl);
-    this.productService.getAllProduct(productName, stock, page, size).subscribe(rs => {
+    this.productService.getAllProduct(this.filter, page, size).subscribe(rs => {
       if (request !== this.lastRequest) return;
       // Trang không còn tồn tại (ví dụ sản phẩm vừa bán hết): về trang cuối
       const totalPages = rs.page?.totalPages ?? 0;
@@ -140,7 +186,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
     }, error => {
       this.addingIds.delete(product.id);
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
-      this.toast.show(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
+      this.toast.error(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
     })
   }
 

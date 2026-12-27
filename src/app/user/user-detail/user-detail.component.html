@@ -228,6 +228,7 @@
               <div *ngFor="let a of address; trackBy: trackById" class="address-card" [class.in-use]="a.inUse == true">
                 <div class="d-flex justify-content-between align-items-start gap-3">
                   <div class="min-w-0">
+                    <div *ngIf="a.receiverName">{{a.receiverName}} · {{a.receiverPhone}}</div>
                     <div class="fw-semibold">{{formatRegion(a)}}</div>
                     <div class="text-muted-app small">{{a?.address}}</div>
                   </div>
@@ -239,6 +240,10 @@
                   <button *ngIf="a.inUse == false" type="button" class="btn btn-outline-primary btn-sm"
                           (click)="selectAddress(a?.id)">
                     <span class="material-icons">check</span>Thiết lập mặc định
+                  </button>
+                  <button type="button" class="btn btn-light btn-sm" title="Sửa địa chỉ" [disabled]="isSavingAddress"
+                          (click)="openEditAddress(a)">
+                    <span class="material-icons">edit</span>Sửa
                   </button>
                   <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa địa chỉ" [disabled]="isDeletingAddress"
                           (click)="deleteAddress(a?.id)">
@@ -264,10 +269,21 @@
             <!-- New address form -->
             <div *ngIf="newAddress" class="col-lg-5">
               <div class="new-address-form">
-                <h3 class="form-title">Thêm địa chỉ mới</h3>
+                <h3 class="form-title">{{editingAddress ? 'Sửa địa chỉ' : 'Thêm địa chỉ mới'}}</h3>
 
                 <div class="alert alert-danger" role="alert" *ngIf="messageErrorAddress != null">
                   {{messageErrorAddress}}
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label" for="receiverName">Tên người nhận <span class="required">*</span></label>
+                  <input id="receiverName" class="form-control" type="text" maxlength="100" [(ngModel)]="receiverName">
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label" for="receiverPhone">Số điện thoại người nhận <span class="required">*</span></label>
+                  <input id="receiverPhone" class="form-control" type="tel" maxlength="10" placeholder="10 chữ số"
+                         [(ngModel)]="receiverPhone">
                 </div>
 
                 <div class="mb-3">
@@ -307,8 +323,8 @@
                          [(ngModel)]="specificAddress">
                 </div>
 
-                <button (click)="createAddress()" [disabled]="isCreatingAddress" type="button" class="btn btn-primary w-100">
-                  <span class="material-icons">add_location_alt</span>Thêm địa chỉ
+                <button (click)="saveAddress()" [disabled]="isSavingAddress" type="button" class="btn btn-primary w-100">
+                  <span class="material-icons">{{editingAddress ? 'save' : 'add_location_alt'}}</span>{{editingAddress ? 'Lưu địa chỉ' : 'Thêm địa chỉ'}}
                 </button>
               </div>
             </div>

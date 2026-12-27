@@ -112,4 +112,29 @@ describe('ProductListComponent', () => {
     component.addToCart({id: '1'});
     http.expectOne(r => r.url.includes('/add-to-cart') && r.body.id == '1');
   });
+
+  it('should filter by category, price and sort, and keep them in the URL', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    http.expectOne(r => r.url.includes('/getAllProduct')).flush({content: [{id: '1'}], page: {totalPages: 3}});
+    http.expectOne(r => r.url.includes('/get-all-category')).flush([{id: 7, content: 'Xe'}]);
+    fixture.detectChanges();
+    component.searchForm.patchValue({idCategory: '7', minPrice: '2000', maxPrice: '1000', sort: 'PRICE_ASC'});
+    component.search();
+    http.expectNone(r => r.url.includes('/getAllProduct'));
+    component.searchForm.patchValue({maxPrice: '5000'});
+    component.search();
+    http.expectOne(r => r.url.endsWith('&idCategory=7&minPrice=2000&maxPrice=5000&sort=PRICE_ASC'))
+      .flush({content: [{id: '1'}], page: {totalPages: 1}});
+    await fixture.whenStable();
+    expect(router.url).toBe('/?category=7&minPrice=2000&maxPrice=5000&sort=PRICE_ASC');
+    component.clearFilter();
+    http.expectOne(r => r.url.endsWith('productName=&stock=1&page=0&size=8&sort=NEWEST'));
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+
+    await router.navigateByUrl('/?category=abc&minPrice=-1&maxPrice=9000&sort=x');
+    http.expectOne(r => r.url.endsWith('size=8&maxPrice=9000&sort=NEWEST'));
+    expect(component.searchForm.getRawValue().idCategory).toBe('');
+  });
 });

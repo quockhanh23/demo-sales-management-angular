@@ -19,8 +19,11 @@ import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
 import {Product} from "../../models/product";
 import {AuthService} from "../../services/auth.service";
+import {PageTitleStrategy} from "../../page-title.strategy";
+import {Subject, takeUntil} from "rxjs";
 
 const QUANTITY_VALIDATORS = quantityValidators(0);
+const RELATED_PRODUCTS = 4;
 
 @Component({
   selector: 'app-product-detail',
@@ -32,6 +35,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   readonly trackById = trackById;
 
   product?: ProductDTO
+  /** Sản phẩm khác cùng danh mục, còn hàng */
+  relatedProducts: ProductDTO[] = []
+  /** Chuyển sang sản phẩm khác trên cùng trang: bỏ kết quả về chậm của sản phẩm trước */
+  private readonly productChange = new Subject<void>()
   categories?: Category[]
   categoryLoadError?: string
   comments?: Comment[]
@@ -98,6 +105,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
               private productService: ProductService,
               private categoryService: CategoryService,
               private toast: ToastService,
+              private pageTitle: PageTitleStrategy,
               private auth: AuthService) {
     this.idUser = this.auth.idUser
     this.role = this.auth.role
@@ -110,7 +118,14 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.activatedRoute.paramMap.subscribe(param => {
+      this.productChange.next();
       this.idProduct = param.get('id');
+      this.isLoading = true;
+      this.messageLoadError = undefined;
+      this.relatedProducts = [];
+      if (this.checkUpdateProduct) this.closeUpdateForm();
+      this.commentForm.reset({content: ''});
+      window.scrollTo({top: 0});
       this.detailProduct();
       this.loadStars()
       // Bỏ bình luận của sản phẩm trước (khi chuyển sang sản phẩm khác trên cùng trang)
@@ -123,6 +138,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.productChange.next();
   }
 
   loadStars() {
@@ -153,7 +169,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     }, error => {
       this.isAddingToCart = false;
       // Ví dụ: sản phẩm vừa hết hàng, ngừng bán hoặc đã đủ số lượng trong giỏ
-      this.toast.show(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
+      this.toast.error(getErrorMessage(error, "Không thể thêm sản phẩm vào giỏ hàng"))
     })
   }
 
@@ -226,7 +242,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.toast.show("Cập nhật sản phẩm thành công")
     }, error => {
       this.isUpdating = false
-      this.toast.show(getErrorMessage(error, "Không thể cập nhật sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể cập nhật sản phẩm"))
     })
   }
 
@@ -240,7 +256,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.toast.show(status == 'INACTIVE' ? "Đã ẩn sản phẩm" : "Đã mở bán lại sản phẩm")
     }, error => {
       this.isChangingProduct = false;
-      this.toast.show(getErrorMessage(error, "Không thể cập nhật trạng thái sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể cập nhật trạng thái sản phẩm"))
     })
   }
 
@@ -253,7 +269,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.router.navigate(this.backLink, {queryParams: this.backQueryParams}).then();
     }, error => {
       this.isChangingProduct = false;
-      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa sản phẩm"))
     })
   }
 
@@ -261,9 +277,27 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     this.selected = value;
   }
 
+  private loadRelatedProducts() {
+    const idCategory = this.product?.idCategory;
+    if (idCategory == null) {
+      this.relatedProducts = [];
+      return;
+    }
+    // Lấy dư 1 vì kết quả có thể gồm chính sản phẩm đang xem. Lỗi thì chỉ ẩn mục này
+    this.productService.getAllProduct({stock: '1', idCategory: String(idCategory)}, 0, RELATED_PRODUCTS + 1)
+      .pipe(takeUntil(this.productChange))
+      .subscribe({
+        next: rs => this.relatedProducts = (rs.content as ProductDTO[])
+          .filter(p => String(p.id) != String(this.idProduct)).slice(0, RELATED_PRODUCTS),
+        error: () => this.relatedProducts = [],
+      });
+  }
+
   detailProduct() {
-    this.productService.detailProduct(this.idProduct).subscribe(rs => {
+    this.productService.detailProduct(this.idProduct).pipe(takeUntil(this.productChange)).subscribe(rs => {
       this.product = rs;
+      if (!this.destroyed) this.pageTitle.setPageTitle(rs.productName);
+      this.loadRelatedProducts();
       this.messageLoadError = undefined;
       this.initProductForm();
       this.isLoading = false;
@@ -283,7 +317,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     if (file == null) return;
     if (file.size > MAX_IMAGE_SIZE) {
       event.target.value = '';
-      this.toast.show(IMAGE_TOO_LARGE_MESSAGE);
+      this.toast.error(IMAGE_TOO_LARGE_MESSAGE);
       return;
     }
     this.file = file;
@@ -296,7 +330,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       if (file !== this.file) return;
       this.uploading = false
       event.target.value = ''
-      this.toast.show(getErrorMessage(error, "Không thể tải ảnh lên"))
+      this.toast.error(getErrorMessage(error, "Không thể tải ảnh lên"))
     })
   }
 
@@ -314,7 +348,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.getAllCommentByProduct(0) // bình luận mới nằm ở trang đầu
     }, error => {
       this.isCommenting = false;
-      this.toast.show(getErrorMessage(error, "Không thể gửi bình luận"))
+      this.toast.error(getErrorMessage(error, "Không thể gửi bình luận"))
     })
   }
 
@@ -332,7 +366,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.getAllCommentByProduct()
     }, error => {
       this.isDeletingComment = false;
-      this.toast.show(getErrorMessage(error, "Không thể xóa bình luận"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa bình luận"))
       // Bình luận có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllCommentByProduct();
     })
@@ -348,8 +382,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     this.isRating = true;
     // Giữ số sao đã gửi: người dùng có thể bấm sao khác trong lúc chờ
     const sent = Number(this.selected);
+    const idProduct = this.idProduct;
     this.starService.createProductRating(this.idProduct, this.idUser, sent).subscribe(() => {
       this.isRating = false;
+      if (idProduct != this.idProduct) return; // đã sang sản phẩm khác trong lúc chờ
       // Cập nhật ngay trên màn hình, không cần gọi lại 2 API đánh giá
       // Đánh giá lại: bỏ lượt đếm của số sao cũ
       if (this.check) this.starCounts[Number(this.rating)]--;
@@ -359,8 +395,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     }, error => {
       this.isRating = false;
       // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> trở về số sao đã lưu (chưa có thì bỏ chọn)
-      this.selected = this.check ? Number(this.rating) : -1;
-      this.toast.show(getErrorMessage(error, "Không thể gửi đánh giá"))
+      if (idProduct == this.idProduct) this.selected = this.check ? Number(this.rating) : -1;
+      this.toast.error(getErrorMessage(error, "Không thể gửi đánh giá"))
     })
   }
 
@@ -371,7 +407,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     this.selected = -1;
     // Chưa đăng nhập thì không có đánh giá riêng, không gọi API (tránh lỗi 400 với idUser=null)
     if (this.idUser == null || this.idUser == '') return;
-    this.starService.getAllStarByProductAndUser(this.idProduct, this.idUser).subscribe(rs => {
+    this.starService.getAllStarByProductAndUser(this.idProduct, this.idUser).pipe(takeUntil(this.productChange)).subscribe(rs => {
       this.rating = rs?.numberOfRate
       this.check = ['1', '2', '3', '4', '5'].includes(this.rating)
       if (this.check) this.selected = Number(this.rating);
@@ -401,7 +437,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   }
 
   countStarByProduct(id: any) {
-    this.starService.countStarByProduct(id).subscribe(rs => {
+    this.starService.countStarByProduct(id).pipe(takeUntil(this.productChange)).subscribe(rs => {
       this.starCounts = [0, 0, 0, 0, 0, 0];
       rs.forEach(s => {
         const n = Number(s.star);

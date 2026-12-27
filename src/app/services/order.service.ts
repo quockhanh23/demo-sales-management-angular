@@ -3,6 +3,7 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ProductDTO} from "../models/product-dto";
 import {ShoppingCartDTO} from "../models/ShoppingCartDTO";
+import {ReorderResult} from "../models/reorder-result";
 import {environment} from "../../environments/environment";
 
 const API_URL = environment.apiUrlHttp + "/api/orders"
@@ -17,6 +18,11 @@ export class OrderService {
 
   addToCart(idUser: any, productDTO: ProductDTO): Observable<ProductDTO> {
     return this.http.post<ProductDTO>(API_URL + `/add-to-cart?idUser=${idUser}`, productDTO)
+  }
+
+  /** Mua lại: thêm các sản phẩm của đơn cũ vào giỏ hiện tại */
+  reorder(idUser: any, idShoppingCart: any): Observable<ReorderResult> {
+    return this.http.post<ReorderResult>(API_URL + `/reorder?idUser=${idUser}&idShoppingCart=${idShoppingCart}`, {})
   }
 
   removeFromCart(idUser: any, idProduct: any): Observable<any> {

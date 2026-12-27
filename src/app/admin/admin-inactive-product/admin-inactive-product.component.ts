@@ -63,7 +63,7 @@ export class AdminInactiveProductComponent implements OnInit {
 
   private onError(error: any, message: string) {
     this.isChanging = false;
-    this.toast.show(getErrorMessage(error, message));
+    this.toast.error(getErrorMessage(error, message));
     // Server từ chối: sản phẩm có thể đã bị xóa ở nơi khác (mất mạng thì giữ nguyên)
     if (error?.status) this.getAllInactiveProduct();
   }

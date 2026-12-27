@@ -108,7 +108,7 @@ export class AdminControlComponent implements OnInit, OnDestroy {
       this.toast.show(type == 'BANED' ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản")
       this.getAllUser();
     }, error => {
-      this.toast.show(getErrorMessage(error, "Không thể cập nhật trạng thái tài khoản"))
+      this.toast.error(getErrorMessage(error, "Không thể cập nhật trạng thái tài khoản"))
     })
   }
 }

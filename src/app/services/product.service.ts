@@ -3,6 +3,7 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ProductDTO} from "../models/product-dto";
 import {Product} from "../models/product";
+import {ProductSearch} from "../models/product-search";
 import {PageImpl} from "../models/page-impl";
 import {Page} from "../models/page";
 import {PAGE_SIZE} from "../shared/utils";
@@ -18,9 +19,13 @@ export class ProductService {
   constructor(private http: HttpClient) {
   }
 
-  getAllProduct(productName: string, stock: string, page: number, size: number): Observable<PageImpl> {
+  getAllProduct(search: ProductSearch, page: number, size: number): Observable<PageImpl> {
+    const {productName, stock, idCategory, minPrice, maxPrice, sort} = search;
+    const optional = Object.entries({idCategory, minPrice, maxPrice, sort})
+      .filter(([, value]) => value)
+      .map(([key, value]) => `&${key}=${encodeURIComponent(value!)}`).join('');
     return this.http.get<PageImpl>(API_URL +
-      `/getAllProduct?productName=${encodeURIComponent(productName)}&stock=${stock}&page=${page}&size=${size}`);
+      `/getAllProduct?productName=${encodeURIComponent(productName ?? '')}&stock=${stock}&page=${page}&size=${size}${optional}`);
   }
 
   detailProduct(idProduct: any): Observable<ProductDTO> {

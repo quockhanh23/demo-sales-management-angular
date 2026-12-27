@@ -238,6 +238,19 @@
                       (pageChange)="getAllCommentByProduct($event)"></app-pagination>
     </div>
   </section>
+
+  <section class="related" *ngIf="relatedProducts.length > 0">
+    <h2 class="app-card-title mb-3"><span class="material-icons">category</span>Sản phẩm cùng loại</h2>
+    <div class="product-grid">
+      <a class="product-card" *ngFor="let pr of relatedProducts; trackBy: trackById" [routerLink]="['/detailProduct', pr.id]">
+        <img class="product-card-img" [src]="pr.imageUrl | imageUrl" loading="lazy" appImgFallback alt="{{pr.productName}}">
+        <div class="product-card-body">
+          <p class="product-card-name">{{pr.productName}}</p>
+          <div class="price-text">{{pr.price | priceFormat}} VNĐ</div>
+        </div>
+      </a>
+    </div>
+  </section>
 </main>
 
 <div *ngIf="isLoading" class="loader-wrap">

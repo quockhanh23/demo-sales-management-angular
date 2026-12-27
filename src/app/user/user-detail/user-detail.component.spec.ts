@@ -43,7 +43,9 @@ describe('UserDetailComponent', () => {
     component.selectedDistrict = '2';
     component.selectedWard = '3';
     component.specificAddress = 'Số 1';
-    component.createAddress();
+    component.receiverName = 'An';
+    component.receiverPhone = '0123456789';
+    component.saveAddress();
     http.expectOne(r => r.url.includes('/create-address')).flush(null);
     expect(component.newAddress).toBeFalse();
     expect(component.specificAddress).toBe('');
@@ -166,14 +168,16 @@ describe('UserDetailComponent', () => {
     component.selectedProvince = '1';
     component.onProvinceChange('1');
     component.specificAddress = 'Số 1';
+    component.receiverName = 'An';
+    component.receiverPhone = '0123456789';
     component.selectedDistrict = '11';
     component.onDistrictChange('11');
-    component.createAddress();
+    component.saveAddress();
     http.expectNone(r => r.url.includes('/create-address'));
     expect(component.messageErrorAddress).toBeDefined();
     component.selectedDistrict = '10';
     component.onDistrictChange('10');
-    component.createAddress();
+    component.saveAddress();
     const req = http.expectOne(r => r.url.includes('/create-address'));
     expect(req.request.body.district).toBe('Huyện Lý Sơn');
     expect(req.request.body.ward).toBeUndefined();
@@ -225,5 +229,34 @@ describe('UserDetailComponent', () => {
     http.expectOne(r => r.url.includes('/get-all-address-by-user')).error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Không thể tải danh sách địa chỉ');
+  });
+
+  it('should edit an address with its region selected and not mix it into a new one', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.user = {fullName: 'An', phone: '0123456789'} as any;
+    const old = {id: '5', province: 'P', district: 'D', ward: 'W', address: 'Số 1'};
+    component.address = [old];
+    component.openEditAddress(old);
+    http.expectOne('assets/data/provinces.json').flush([
+      {code: 1, name: 'P', districts: [{code: 10, name: 'D', wards: [{code: 100, name: 'W'}]}]}]);
+    expect([component.selectedProvince, component.selectedDistrict, component.selectedWard]).toEqual(['1', '10', '100']);
+    // Địa chỉ cũ chưa có người nhận: gợi ý theo tài khoản
+    expect(component.receiverName + component.receiverPhone).toBe('An0123456789');
+    component.receiverPhone = '123';
+    component.saveAddress();
+    http.expectNone(r => r.url.includes('/update-address'));
+    expect(component.messageErrorAddress).toContain('10 chữ số');
+    component.receiverPhone = '0987654321';
+    component.saveAddress();
+    const req = http.expectOne(r => r.url.includes('/update-address') && r.url.endsWith('idAddress=5'));
+    expect(req.request.body.receiverPhone).toBe('0987654321');
+    req.flush(null);
+    expect(component.newAddress).toBeFalse();
+
+    component.openEditAddress(old);
+    component.closeNewAddress();
+    component.openNewAddress();
+    expect(component.editingAddress).toBeUndefined();
+    expect(component.selectedProvince + component.specificAddress).toBe('');
   });
 });

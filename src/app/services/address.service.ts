@@ -32,6 +32,10 @@ export class AddressService {
     return this.httpClient.post<Address>(API_URL + `/create-address?idUser=${idUser}`, address)
   }
 
+  updateAddress(idUser: any, idAddress: any, address: Address): Observable<any> {
+    return this.httpClient.put<any>(API_URL + `/update-address?idUser=${idUser}&idAddress=${idAddress}`, address)
+  }
+
   selectAddress(idUser: any, idAddress: any): Observable<Address> {
     return this.httpClient.put<Address>(API_URL + `/select-address?idUser=${idUser}&idAddress=${idAddress}`, {})
   }

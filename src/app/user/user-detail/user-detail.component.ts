@@ -1,4 +1,5 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Observable} from "rxjs";
 import {ActivatedRoute, Router} from "@angular/router";
 import {formatRegion, getErrorMessage, getLastPageIfOutOfRange, parsePage, setPreviousUrl, toDateInput, trackById} from "../../shared/utils";
 import {User} from "../../models/user";
@@ -48,7 +49,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   // Tab đang mở: profile | order | password | address
   tab = 'profile';
   newAddress = false;
-  isCreatingAddress = false;
+  isSavingAddress = false;
   isChangingPassword = false;
   isDeletingAddress = false;
   responseDataProvince?: Province[]
@@ -59,6 +60,10 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   selectedDistrict = ''
   selectedWard = ''
   specificAddress = ''
+  receiverName = ''
+  receiverPhone = ''
+  /** Địa chỉ đang sửa; không có thì form đang thêm địa chỉ mới */
+  editingAddress?: Address
   messageErrorChangePassword?: string
   messageErrorUpdateUser?: string
   messageErrorAddress?: string
@@ -230,7 +235,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.addressService.selectAddress(this.idUser, idAddress).subscribe(() => {
       this.getAllAddressByUser(this.idUser)
     }, error => {
-      this.toast.show(getErrorMessage(error, "Không thể chọn địa chỉ mặc định"))
+      this.toast.error(getErrorMessage(error, "Không thể chọn địa chỉ mặc định"))
       // Địa chỉ có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllAddressByUser(this.idUser);
     })
@@ -244,10 +249,11 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.isDeletingAddress = false;
       // Bỏ ngay khỏi màn hình để không bấm xóa lại được trong lúc tải lại
       this.address = this.address?.filter(a => a.id !== idAddress);
+      if (this.editingAddress?.id === idAddress) this.closeNewAddress();
       this.getAllAddressByUser(this.idUser)
     }, error => {
       this.isDeletingAddress = false;
-      this.toast.show(getErrorMessage(error, "Không thể xóa địa chỉ"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa địa chỉ"))
       // Địa chỉ có thể đã bị xóa ở nơi khác
       if (error?.status) this.getAllAddressByUser(this.idUser);
     })
@@ -275,9 +281,23 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.provinceLoadError = undefined;
     this.addressService.getAllProvince().subscribe(rs => {
       this.responseDataProvince = rs;
+      this.selectRegionOfEditingAddress();
     }, () => {
       this.provinceLoadError = "Không thể tải danh sách tỉnh/thành phố";
     })
+  }
+
+  /** Địa chỉ lưu tên tỉnh, huyện, xã: tìm lại đúng dòng trong các ô chọn. Tên không còn trong danh sách thì để trống cho chọn lại */
+  private selectRegionOfEditingAddress() {
+    const {province, district, ward} = this.editingAddress ?? {};
+    if (this.selectedProvince != '') return; // người dùng đã chọn
+    const codeOf = (list: { code: number, name: string }[] | undefined, name?: string) =>
+      String(list?.find(item => item.name == name)?.code ?? '');
+    this.selectedProvince = codeOf(this.responseDataProvince, province);
+    this.onProvinceChange(this.selectedProvince);
+    this.selectedDistrict = codeOf(this.responseDataDistrict, district);
+    this.onDistrictChange(this.selectedDistrict);
+    this.selectedWard = codeOf(this.responseDataWards, ward);
   }
 
   onProvinceChange(provinceId: string) {
@@ -297,8 +317,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     return this.responseDataWards?.length === 0;
   }
 
-  createAddress() {
-    if (this.isCreatingAddress) return;
+  saveAddress() {
+    if (this.isSavingAddress) return;
     this.messageErrorAddress = undefined;
     const provinceId = this.selectedProvince;
     const districtId = this.selectedDistrict;
@@ -313,8 +333,17 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const receiverName = this.receiverName.trim();
+    const receiverPhone = this.receiverPhone.trim();
+    if (!receiverName || !/^\d{10}$/.test(receiverPhone)) {
+      this.messageErrorAddress = "Vui lòng nhập tên người nhận và số điện thoại gồm đúng 10 chữ số";
+      return;
+    }
+
     let addressRequest: Address = {
       id: '',
+      receiverName,
+      receiverPhone,
       address: address,
       province: province,
       district: district,
@@ -322,16 +351,22 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       idUser: this.idUser
     };
 
-    this.isCreatingAddress = true;
-    this.addressService.createAddress(this.idUser, addressRequest).subscribe(() => {
-      this.isCreatingAddress = false;
+    this.isSavingAddress = true;
+    const editing = this.editingAddress;
+    const request: Observable<any> = editing
+      ? this.addressService.updateAddress(this.idUser, editing.id, addressRequest)
+      : this.addressService.createAddress(this.idUser, addressRequest);
+    request.subscribe(() => {
+      this.isSavingAddress = false;
       this.resetAddressForm();
       this.closeNewAddress();
-      this.toast.show("Thêm địa chỉ thành công");
+      this.toast.show(editing ? "Cập nhật địa chỉ thành công" : "Thêm địa chỉ thành công");
       this.getAllAddressByUser(this.idUser)
     }, error => {
-      this.isCreatingAddress = false;
+      this.isSavingAddress = false;
       this.messageErrorAddress = getErrorMessage(error, "Có lỗi xảy ra, vui lòng thử lại")
+      // Địa chỉ đang sửa có thể đã bị xóa ở nơi khác
+      if (editing && error?.status) this.getAllAddressByUser(this.idUser);
     })
   }
 
@@ -342,6 +377,10 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.responseDataDistrict = undefined;
     this.responseDataWards = undefined;
     this.specificAddress = '';
+    this.receiverName = '';
+    this.receiverPhone = '';
+    this.messageErrorAddress = undefined;
+    this.editingAddress = undefined;
   }
 
   changeTab(tab: string) {
@@ -353,13 +392,35 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   }
 
   openNewAddress() {
+    this.openAddressForm();
+  }
+
+  openEditAddress(address: Address) {
+    if (this.isSavingAddress) return;
+    this.resetAddressForm();
+    this.editingAddress = address;
+    this.specificAddress = address.address ?? '';
+    this.receiverName = address.receiverName ?? '';
+    this.receiverPhone = address.receiverPhone ?? '';
+    this.openAddressForm();
+    if (this.responseDataProvince != null) this.selectRegionOfEditingAddress();
+  }
+
+  private openAddressForm() {
     this.newAddress = true;
-    // Lần đầu mở form thêm địa chỉ mới tải danh sách tỉnh (API bên ngoài)
+    // Chưa có người nhận thì gợi ý theo thông tin tài khoản
+    if (!this.receiverName && !this.receiverPhone) {
+      this.receiverName = this.user?.fullName ?? '';
+      this.receiverPhone = this.user?.phone ?? '';
+    }
+    // Lần đầu mở form địa chỉ mới tải danh sách tỉnh
     if (this.responseDataProvince == null) this.getAllProvince();
   }
 
   closeNewAddress() {
     this.newAddress = false;
+    // Đóng form sửa thì bỏ nội dung đang sửa, để lần thêm mới sau không bị lẫn
+    if (this.editingAddress) this.resetAddressForm();
   }
 
   openUpdateUser() {

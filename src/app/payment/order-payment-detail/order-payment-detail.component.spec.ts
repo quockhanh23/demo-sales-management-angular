@@ -2,6 +2,8 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {OrderPaymentDetailComponent} from './order-payment-detail.component';
 import {HttpTestingController} from '@angular/common/http/testing';
+import {Router} from '@angular/router';
+import {ToastService} from '../../services/toast.service';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('OrderPaymentDetailComponent', () => {
@@ -126,5 +128,40 @@ describe('OrderPaymentDetailComponent', () => {
     confirmSpy.and.returnValue(true);
     button.click();
     http.expectOne(r => r.url.includes('status=DELIVERY_SUCCESSFUL'));
+  });
+
+  it('should let only the buyer reorder a finished order and list what could not be added', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const toast = spyOn(TestBed.inject(ToastService), 'show');
+    const errorToast = spyOn(TestBed.inject(ToastService), 'error');
+    component.role = 'ROLE_BUYER';
+    component.orderPayment = {id: '1', idShoppingCart: '3', orderPaymentStatus: 'ORDER_CONFIRM'};
+    expect(component.canReorder()).toBeFalse();
+    component.orderPayment.orderPaymentStatus = 'ORDER_CANCELLED';
+    expect(component.canReorder()).toBeTrue();
+    component.reorder();
+    component.reorder();
+    http.expectOne(r => r.url.includes('/reorder') && r.url.endsWith('idShoppingCart=3'))
+      .flush({addedProducts: 0, reducedProducts: [], unavailableProducts: ['A']});
+    expect(navigate).not.toHaveBeenCalled();
+    expect(errorToast.calls.mostRecent().args[0]).toContain('Không thêm được sản phẩm nào');
+    component.reorder();
+    http.expectOne(r => r.url.includes('/reorder')).flush({addedProducts: 1, reducedProducts: ['B'], unavailableProducts: ['A']});
+    expect(toast.calls.mostRecent().args[0]).toContain('thêm ít hơn: B. Không thêm được: A');
+    expect(navigate).toHaveBeenCalledOnceWith(['/orderList']);
+    component.role = 'ROLE_ADMIN';
+    expect(component.canReorder()).toBeFalse();
+  });
+
+  it('should show the receiver of the address, or the buyer when an old address has none', () => {
+    component.orderPayment = {id: '1'};
+    component.userOrder = {fullName: 'An', phone: '0123456789'} as any;
+    component.deliveryAddress = {id: '1', receiverName: 'Bình', receiverPhone: '0987654321'};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="tel:0987654321"]')).not.toBeNull();
+    component.deliveryAddress = {id: '1'};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="tel:0123456789"]')).not.toBeNull();
   });
 });

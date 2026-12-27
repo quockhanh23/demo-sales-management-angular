@@ -56,7 +56,7 @@ export class OrderListComponent implements OnInit {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
       this.getAllOrderByUser()
     }, error => {
-      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
       this.reloadAfterError(error);
     })
   }
@@ -77,7 +77,7 @@ export class OrderListComponent implements OnInit {
       this.isLoading = false;
       const message = getErrorMessage(error, "Không thể tải giỏ hàng, vui lòng thử lại");
       // Đã có danh sách thì giữ lại và báo ngắn; chưa có thì hiện lỗi thay cho "giỏ hàng trống"
-      if (this.count > 0) this.toast.show(message);
+      if (this.count > 0) this.toast.error(message);
       else this.messageLoadError = message;
     })
   }
@@ -105,7 +105,7 @@ export class OrderListComponent implements OnInit {
       this.getAllOrderByUser()
       this.errorObject = undefined
     }, error => {
-      this.toast.show(getErrorMessage(error, "Không thể giảm số lượng"))
+      this.toast.error(getErrorMessage(error, "Không thể giảm số lượng"))
       this.reloadAfterError(error);
     })
   }

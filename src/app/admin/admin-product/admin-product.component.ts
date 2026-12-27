@@ -140,7 +140,7 @@ export class AdminProductComponent implements OnInit, OnDestroy {
 
   private onError(error: any, message: string) {
     this.isChanging = false;
-    this.toast.show(getErrorMessage(error, message));
+    this.toast.error(getErrorMessage(error, message));
     // Server từ chối: tồn kho hoặc sản phẩm đã đổi ở nơi khác, tải lại để thấy số mới (mất mạng thì giữ nguyên)
     if (error?.status) this.reloadIfActive();
   }

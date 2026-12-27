@@ -141,3 +141,11 @@
 .comment-delete .material-icons {
   margin: 0;
 }
+
+.related {
+  margin-top: 24px;
+}
+
+.related .product-card {
+  text-decoration: none;
+}

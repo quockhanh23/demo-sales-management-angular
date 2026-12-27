@@ -137,7 +137,7 @@ export class CheckoutComponent implements OnInit {
       this.showOrdersLink = false;
       this.getAllOrderByUser();
     }, error => {
-      this.toast.show(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa sản phẩm khỏi giỏ hàng"))
     })
   }
 }

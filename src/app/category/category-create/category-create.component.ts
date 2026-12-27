@@ -53,7 +53,7 @@ export class CategoryCreateComponent implements OnInit {
       this.getAllCategory();
     }, error => {
       this.isSubmitting = false;
-      this.toast.show(getErrorMessage(error, "Không thể thêm loại sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể thêm loại sản phẩm"))
     })
   };
 
@@ -76,7 +76,7 @@ export class CategoryCreateComponent implements OnInit {
       this.getAllCategory();
     }, error => {
       this.isChanging = false;
-      this.toast.show(getErrorMessage(error, "Không thể cập nhật loại sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể cập nhật loại sản phẩm"))
     })
   }
 
@@ -90,7 +90,7 @@ export class CategoryCreateComponent implements OnInit {
     }, error => {
       // Ví dụ: loại này vẫn còn sản phẩm
       this.isChanging = false;
-      this.toast.show(getErrorMessage(error, "Không thể xóa loại sản phẩm"))
+      this.toast.error(getErrorMessage(error, "Không thể xóa loại sản phẩm"))
     })
   }
 

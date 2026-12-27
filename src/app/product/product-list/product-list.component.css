@@ -6,8 +6,23 @@
   width: 150px;
 }
 
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+
+.filter-select {
+  width: 200px;
+}
+
+.filter-price {
+  width: 160px;
+}
+
 @media (max-width: 576px) {
-  .stock-select, .toolbar .btn {
+  .stock-select, .filter-select, .filter-price, .toolbar .btn {
     width: 100%;
   }
 }
