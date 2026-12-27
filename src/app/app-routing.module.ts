@@ -14,6 +14,8 @@ import {OrderPaymentDetailComponent} from "./payment/order-payment-detail/order-
 import {AdminControlComponent} from "./admin/admin-control/admin-control.component";
 import {AdminControlOrderComponent} from "./admin/admin-control-order/admin-control-order.component";
 import {AdminInactiveProductComponent} from "./admin/admin-inactive-product/admin-inactive-product.component";
+import {AdminDashboardComponent} from "./admin/admin-dashboard/admin-dashboard.component";
+import {AdminProductComponent} from "./admin/admin-product/admin-product.component";
 import {adminGuard, guestGuard, loginGuard} from "./auth.guard";
 
 const routes: Routes = [
@@ -49,6 +51,12 @@ const routes: Routes = [
   },
   {
     path: 'orderPaymentDetail/:id', component: OrderPaymentDetailComponent, canActivate: [loginGuard],
+  },
+  {
+    path: 'dashboard', component: AdminDashboardComponent, canActivate: [adminGuard],
+  },
+  {
+    path: 'managementProduct', component: AdminProductComponent, canActivate: [adminGuard],
   },
   {
     path: 'managementUser', component: AdminControlComponent, canActivate: [adminGuard],

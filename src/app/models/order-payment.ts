@@ -14,4 +14,7 @@ export interface OrderPayment {
   /** Người mua đã gửi yêu cầu trả hàng, đang chờ admin duyệt */
   returnRequestedAt?: string | null
   returnRejectedAt?: string | null
+  /** Chỉ có trong danh sách đơn của admin */
+  customerName?: string | null
+  customerUsername?: string | null
 }

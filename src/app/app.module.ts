@@ -20,6 +20,8 @@ import {CategoryCreateComponent} from './category/category-create/category-creat
 import {OrderPaymentDetailComponent} from './payment/order-payment-detail/order-payment-detail.component';
 import {AdminControlOrderComponent} from './admin/admin-control-order/admin-control-order.component';
 import {AdminInactiveProductComponent} from './admin/admin-inactive-product/admin-inactive-product.component';
+import {AdminDashboardComponent} from './admin/admin-dashboard/admin-dashboard.component';
+import {AdminProductComponent} from './admin/admin-product/admin-product.component';
 import {PriceFormatPipe} from './pipes/price-format.pipe';
 import {ToastComponent} from './toast/toast.component';
 import {PaginationComponent} from './pagination/pagination.component';
@@ -47,6 +49,8 @@ import {OrderStatusComponent} from "./order/order-status/order-status.component"
     OrderPaymentDetailComponent,
     AdminControlOrderComponent,
     AdminInactiveProductComponent,
+    AdminDashboardComponent,
+    AdminProductComponent,
     PriceFormatPipe,
     ToastComponent,
     PaginationComponent,

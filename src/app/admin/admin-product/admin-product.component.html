@@ -1,0 +1,124 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Quản lý sản phẩm</h1>
+        <p class="page-subtitle">Xem tồn kho, sửa nhanh giá và số lượng</p>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="app-badge app-badge-primary count-badge-lg">
+        <span class="material-icons">inventory_2</span>{{totalProducts}} sản phẩm
+      </span>
+      <a class="btn btn-primary" [routerLink]="['/createProduct']"><span class="material-icons">add</span>Thêm sản phẩm</a>
+    </div>
+  </div>
+
+  <form class="app-card app-card-body toolbar" (ngSubmit)="search()">
+    <div class="input-icon flex-grow-1">
+      <span class="material-icons">search</span>
+      <input [formControl]="keywordControl" class="form-control" type="search" maxlength="200"
+             placeholder="Tìm kiếm theo tên sản phẩm..." aria-label="Tên sản phẩm">
+    </div>
+    <button type="submit" class="btn btn-primary"><span class="material-icons">search</span>Tìm kiếm</button>
+  </form>
+
+  <div class="app-card">
+    <div class="app-card-header flex-wrap">
+      <h2 class="app-card-title"><span class="material-icons">inventory_2</span>Danh sách sản phẩm</h2>
+      <div class="d-flex flex-wrap gap-2">
+        <button *ngFor="let f of filters" type="button" class="btn btn-sm"
+                [class.btn-primary]="selectedFilter == f.value" [class.btn-light]="selectedFilter != f.value"
+                (click)="showProducts(f.value)">{{f.label}}</button>
+      </div>
+    </div>
+
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Giá (VNĐ)</th>
+          <th scope="col">Số lượng</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Hoạt động</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let pr of products; trackBy: trackById">
+          <td>
+            <div class="product-cell">
+              <img class="thumb" [src]="pr.imageUrl | imageUrl" loading="lazy" appImgFallback alt="">
+              <a class="link-app" [routerLink]="['/detailProduct', pr.id]">{{pr.productName}}</a>
+            </div>
+          </td>
+          <ng-container *ngIf="editing !== pr">
+            <td class="price-text">{{pr.price | priceFormat}}</td>
+            <td>{{pr.quantity}}</td>
+          </ng-container>
+          <ng-container *ngIf="editing === pr" [formGroup]="editForm">
+            <td>
+              <input formControlName="price" class="form-control edit-price" inputmode="numeric" maxlength="12"
+                     aria-label="Giá" [class.is-invalid]="editForm.controls.price.invalid"
+                     (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()">
+            </td>
+            <td>
+              <input formControlName="quantity" class="form-control edit-quantity" type="number" min="0" step="1"
+                     aria-label="Số lượng" [class.is-invalid]="editForm.controls.quantity.invalid"
+                     (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()">
+            </td>
+          </ng-container>
+          <td>
+            <span *ngIf="pr.status == 'ACTIVE'" class="app-badge app-badge-success">Đang bán</span>
+            <span *ngIf="pr.status == 'INACTIVE'" class="app-badge app-badge-info">Đã ẩn</span>
+            <span *ngIf="isLowStock(pr)" class="app-badge app-badge-warning">Sắp hết hàng</span>
+            <span *ngIf="(pr.quantity ?? 0) <= 0" class="app-badge app-badge-danger">Hết hàng</span>
+          </td>
+          <td>
+            <div class="d-flex gap-2" *ngIf="editing !== pr">
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="isChanging" (click)="startEdit(pr)"
+                      title="Sửa giá, số lượng" aria-label="Sửa giá, số lượng">
+                <span class="material-icons">edit</span>
+              </button>
+              <button *ngIf="pr.status == 'ACTIVE'" type="button" class="btn btn-sm btn-light" [disabled]="isChanging"
+                      (click)="changeStatus(pr, 'INACTIVE')" title="Ẩn sản phẩm" aria-label="Ẩn sản phẩm">
+                <span class="material-icons">visibility_off</span>
+              </button>
+              <button *ngIf="pr.status != 'ACTIVE'" type="button" class="btn btn-sm btn-light" [disabled]="isChanging"
+                      (click)="changeStatus(pr, 'ACTIVE')" title="Mở bán lại" aria-label="Mở bán lại">
+                <span class="material-icons">visibility</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="isChanging" (click)="deleteProduct(pr)"
+                      title="Xóa" aria-label="Xóa">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+            <div class="d-flex gap-2" *ngIf="editing === pr">
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="isChanging || editForm.invalid"
+                      (click)="saveEdit()"><span class="material-icons">save</span>Lưu</button>
+              <button type="button" class="btn btn-sm btn-light" (click)="cancelEdit()">Hủy</button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="messageLoadError || products?.length === 0">
+          <td colspan="5" class="empty-state">
+            <span class="material-icons">inventory_2</span>
+            <p class="mb-0">{{messageLoadError ?? 'Không có sản phẩm nào phù hợp.'}}</p>
+            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="reload()">
+              <span class="material-icons">refresh</span>Thử lại
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="currentPage" [totalPages]="totalPages"
+                    (pageChange)="showProducts(selectedFilter, keyword, $event)"></app-pagination>
+  </div>
+</main>

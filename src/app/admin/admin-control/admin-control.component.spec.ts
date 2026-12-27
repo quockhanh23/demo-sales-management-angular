@@ -2,6 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {AdminControlComponent} from './admin-control.component';
 import {HttpTestingController} from '@angular/common/http/testing';
+import {Router} from '@angular/router';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('AdminControlComponent', () => {
@@ -47,5 +48,18 @@ describe('AdminControlComponent', () => {
     expect(fixture.nativeElement.querySelector('tbody td').textContent).toBe('11');
     expect(fixture.nativeElement.textContent).toContain('12 người dùng');
     expect(fixture.nativeElement.textContent).toContain('Trang 2 / 2');
+  });
+
+  it('should search with the filter in the URL and link to the orders of a user', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.searchForm.setValue({keyword: ' a&b ', status: 'BANED'});
+    component.search();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?keyword=a%26b&status=BANED');
+    http.expectOne(r => r.url.includes('keyword=a%26b&status=BANED'))
+      .flush({content: [{id: '5', username: 'an'}], page: {size: 10, number: 0, totalElements: 1, totalPages: 1}});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody a').getAttribute('href')).toBe('/managementOrder?idCustomer=5');
   });
 });

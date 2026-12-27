@@ -18,6 +18,8 @@
           <span class="material-icons caret">expand_more</span>
         </span>
         <div class="dropdown-content dropdown-left">
+          <a [routerLink]="['/dashboard']"><span class="material-icons">bar_chart</span>Tổng quan</a>
+          <a [routerLink]="['/managementProduct']"><span class="material-icons">inventory_2</span>Quản lý sản phẩm</a>
           <a [routerLink]="['/createProduct']"><span class="material-icons">add_box</span>Thêm sản phẩm</a>
           <a [routerLink]="['/createCategory']"><span class="material-icons">category</span>Loại sản phẩm</a>
           <a [routerLink]="['/managementInactiveProduct']"><span class="material-icons">visibility_off</span>Sản phẩm đã ẩn</a>

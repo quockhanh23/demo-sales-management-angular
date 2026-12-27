@@ -1,0 +1,169 @@
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  margin: 0;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.task:hover {
+  border-color: var(--app-primary);
+}
+
+.task .material-icons {
+  padding: 10px;
+  border-radius: var(--app-radius-sm);
+  background: #f3f4f6;
+  color: var(--app-muted);
+}
+
+.task .has-task {
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
+}
+
+.task-count {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.revenue-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin-bottom: 24px;
+}
+
+.revenue-totals span {
+  display: block;
+}
+
+.revenue-totals strong {
+  font-size: 22px;
+}
+
+.chart {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  /* Chừa chỗ cho nhãn số tiền phía trên cột */
+  padding: 44px 0 0;
+}
+
+.chart li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  outline: none;
+}
+
+.chart-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 180px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.chart-bar {
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--app-primary);
+}
+
+.chart li:hover .chart-plot, .chart li:focus .chart-plot {
+  background: var(--app-primary-soft);
+}
+
+.chart-day {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: -44px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-text);
+  color: #fff;
+  font-size: 12px;
+  z-index: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Số tiền ghi sẵn trên cột cao nhất, để biết tỉ lệ mà không cần rê chuột */
+.chart-max {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chart-tooltip strong {
+  display: block;
+}
+
+.chart li:hover .chart-tooltip, .chart li:focus .chart-tooltip {
+  opacity: 1;
+}
+
+/* Cột đầu / cuối: nhãn canh theo mép để không tràn khỏi khung trên điện thoại */
+.chart li:first-child .chart-tooltip, .chart li:first-child .chart-max {
+  left: 0;
+  transform: none;
+}
+
+.chart li:last-child .chart-tooltip, .chart li:last-child .chart-max {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.best-sellers {
+  list-style: none;
+  margin: 0;
+  padding: 8px 20px;
+}
+
+.best-sellers li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.best-sellers li + li {
+  border-top: 1px solid var(--app-border);
+}
+
+.best-sellers .thumb {
+  width: 44px;
+  height: 44px;
+}
+
+.best-seller-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

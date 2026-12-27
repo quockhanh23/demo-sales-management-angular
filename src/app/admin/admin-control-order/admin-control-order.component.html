@@ -3,18 +3,38 @@
 <main class="page">
   <div class="page-header">
     <div class="page-header-left">
-      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+      <a *ngIf="!filter.idCustomer" class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <a *ngIf="filter.idCustomer" class="btn-back" [routerLink]="['/managementUser']"
+         [queryParams]="{keyword: customer?.username}" title="Quay lại người dùng" aria-label="Quay lại người dùng">
         <span class="material-icons">arrow_back</span>
       </a>
       <div>
         <h1 class="page-title">Quản lý đơn hàng</h1>
-        <p class="page-subtitle">Theo dõi và quản lý tất cả đơn hàng trong hệ thống</p>
+        <p class="page-subtitle" *ngIf="!filter.idCustomer">Theo dõi và quản lý tất cả đơn hàng trong hệ thống</p>
+        <p class="page-subtitle" *ngIf="filter.idCustomer">Đơn của
+          <strong>{{customer ? customer.fullName + ' (' + customer.username + ')' : 'một khách hàng'}}</strong></p>
       </div>
     </div>
     <span class="app-badge app-badge-primary count-badge-lg">
       <span class="material-icons">receipt_long</span>{{totalOrders}} đơn hàng
     </span>
   </div>
+
+  <form class="app-card app-card-body toolbar" [formGroup]="searchForm" (ngSubmit)="search()">
+    <div class="input-icon flex-grow-1">
+      <span class="material-icons">search</span>
+      <input formControlName="keyword" class="form-control" type="search" maxlength="100"
+             placeholder="Mã đơn hàng, tên khách..." aria-label="Mã đơn hàng, tên khách">
+    </div>
+    <label class="date-filter">Từ <input formControlName="fromDate" class="form-control" type="date"></label>
+    <label class="date-filter">Đến <input formControlName="toDate" class="form-control" type="date"></label>
+    <button type="submit" class="btn btn-primary"><span class="material-icons">search</span>Tìm kiếm</button>
+    <button *ngIf="isSearching" type="button" class="btn btn-light" (click)="clearSearch()">
+      <span class="material-icons">close</span>Bỏ lọc
+    </button>
+  </form>
 
   <div class="app-card">
     <div class="app-card-header flex-wrap">
@@ -24,7 +44,7 @@
       </div>
       <div class="d-flex flex-wrap gap-2">
         <button *ngFor="let f of statusFilters" type="button" class="btn btn-sm"
-                [class.btn-primary]="selectedStatus == f.value" [class.btn-light]="selectedStatus != f.value"
+                [class.btn-primary]="filter.status == f.value" [class.btn-light]="filter.status != f.value"
                 (click)="getAllOrderPayment(f.value)">{{f.label}}</button>
       </div>
     </div>
@@ -34,9 +54,10 @@
         <thead>
         <tr>
           <th scope="col">Mã đơn hàng</th>
+          <th scope="col">Người đặt</th>
           <th scope="col">Ngày tạo đơn</th>
           <th scope="col">Tổng tiền (VNĐ)</th>
-          <th scope="col">Dự kiến giao hàng</th>
+          <th scope="col">Dự kiến giao</th>
           <th scope="col">Trạng thái</th>
           <th scope="col">Hoạt động</th>
         </tr>
@@ -44,7 +65,8 @@
         <tbody>
         <tr *ngFor="let pay of orderPayments; index as i; trackBy: trackById">
           <td class="fw-semibold order-id">{{pay?.idShoppingCart}}</td>
-          <td class="text-muted-app">{{pay?.createdAt | date:"dd/MM/yyyy HH:mm:ss"}}</td>
+          <td class="customer-cell">{{pay?.customerName || pay?.customerUsername}}</td>
+          <td class="text-muted-app">{{pay?.createdAt | date:"dd/MM/yyyy HH:mm"}}</td>
           <td class="price-text">{{pay?.totalOrderAmount | priceFormat}}</td>
           <td class="text-muted-app">{{pay?.estimatedDelivery | date:"dd/MM/yyyy"}}</td>
           <td>
@@ -52,16 +74,16 @@
           </td>
           <td>
             <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="btn btn-sm btn-outline-primary">
-              Xem chi tiết<span class="material-icons">arrow_forward</span>
+              Xem chi tiết
             </a>
           </td>
         </tr>
 
         <tr *ngIf="messageLoadError || orderPayments?.length == 0">
-          <td colspan="6" class="empty-state">
+          <td colspan="7" class="empty-state">
             <span class="material-icons">receipt_long</span>
-            <p class="mb-0">{{messageLoadError ?? 'Chưa có đơn hàng nào.'}}</p>
-            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllOrderPayment(selectedStatus, currentPage)">
+            <p class="mb-0">{{messageLoadError ?? (isSearching ? 'Không tìm thấy đơn hàng phù hợp.' : 'Chưa có đơn hàng nào.')}}</p>
+            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllOrderPayment(filter.status, currentPage)">
               <span class="material-icons">refresh</span>Thử lại
             </button>
           </td>
@@ -70,7 +92,7 @@
       </table>
     </div>
     <app-pagination [page]="currentPage" [totalPages]="totalPages"
-                    (pageChange)="getAllOrderPayment(selectedStatus, $event)"></app-pagination>
+                    (pageChange)="getAllOrderPayment(filter.status, $event)"></app-pagination>
   </div>
 
 </main>

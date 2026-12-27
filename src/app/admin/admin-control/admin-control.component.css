@@ -21,3 +21,7 @@
 .app-table td {
   white-space: nowrap;
 }
+
+.status-select {
+  width: 200px;
+}

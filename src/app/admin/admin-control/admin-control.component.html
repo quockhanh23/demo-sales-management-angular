@@ -16,6 +16,20 @@
     </span>
   </div>
 
+  <form class="app-card app-card-body toolbar" [formGroup]="searchForm" (ngSubmit)="search()">
+    <div class="input-icon flex-grow-1">
+      <span class="material-icons">search</span>
+      <input formControlName="keyword" class="form-control" type="search" maxlength="100"
+             placeholder="Tên tài khoản, tên người dùng, số điện thoại..." aria-label="Tìm người dùng">
+    </div>
+    <select formControlName="status" class="form-select status-select" aria-label="Trạng thái" (change)="search()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="ACTIVE">Hoạt động</option>
+      <option value="BANED">Đã khóa</option>
+    </select>
+    <button type="submit" class="btn btn-primary"><span class="material-icons">search</span>Tìm kiếm</button>
+  </form>
+
   <div class="app-card">
     <div class="app-card-header">
       <div>
@@ -31,6 +45,7 @@
           <th scope="col">STT</th>
           <th scope="col">Tên tài khoản</th>
           <th scope="col">Tên người dùng</th>
+          <th scope="col">Số điện thoại</th>
           <th scope="col">Ngày đăng ký</th>
           <th scope="col">Ngày sinh</th>
           <th scope="col">Trạng thái</th>
@@ -47,6 +62,7 @@
             </div>
           </td>
           <td class="fw-semibold">{{user?.fullName}}</td>
+          <td>{{user?.phone}}</td>
           <td>{{user?.createdAt | date:"dd/MM/yyyy"}}</td>
           <td>{{user?.dateOfBirth | date:"dd/MM/yyyy":"UTC"}}</td>
           <td>
@@ -54,6 +70,9 @@
             <span *ngIf="user?.status == 'BANED'" class="app-badge app-badge-danger">Đã khóa</span>
           </td>
           <td>
+            <a class="btn btn-sm btn-light me-2" [routerLink]="['/managementOrder']" [queryParams]="{idCustomer: user?.id}">
+              <span class="material-icons">receipt_long</span>Xem đơn
+            </a>
             <button *ngIf="user?.status == 'ACTIVE' && user?.role != 'ROLE_ADMIN'" type="button"
                     class="btn btn-sm btn-outline-danger" (click)="changeUserStatus(user, 'BANED')">
               <span class="material-icons">lock</span>Khóa tài khoản
@@ -66,9 +85,9 @@
         </tr>
 
         <tr *ngIf="messageLoadError || userDTOS?.length == 0">
-          <td colspan="7" class="empty-state">
+          <td colspan="8" class="empty-state">
             <span class="material-icons">people_outline</span>
-            <p class="mb-0">{{messageLoadError ?? 'Chưa có người dùng nào.'}}</p>
+            <p class="mb-0">{{messageLoadError ?? (filter.keyword || filter.status ? 'Không tìm thấy người dùng phù hợp.' : 'Chưa có người dùng nào.')}}</p>
             <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllUser()">
               <span class="material-icons">refresh</span>Thử lại
             </button>

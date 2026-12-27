@@ -1,0 +1,92 @@
+<app-header></app-header>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ" aria-label="Quay lại trang chủ">
+        <span class="material-icons">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="page-title">Tổng quan</h1>
+        <p class="page-subtitle">Tình hình bán hàng và những việc cần xử lý</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-card empty-state" *ngIf="messageLoadError">
+    <span class="material-icons">cloud_off</span>
+    <p>{{messageLoadError}}</p>
+    <button type="button" class="btn btn-primary btn-sm" (click)="getDashboard()">
+      <span class="material-icons">refresh</span>Thử lại
+    </button>
+  </div>
+
+  <ng-container *ngIf="dashboard">
+    <div class="task-grid">
+      <a *ngFor="let task of tasks" class="app-card task" [routerLink]="[task.link]" [queryParams]="task.queryParams">
+        <span class="material-icons" [class.has-task]="task.count > 0">{{task.icon}}</span>
+        <span>
+          <span class="task-count">{{task.count}}</span>
+          <span class="text-muted-app">{{task.label}}</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <section class="app-card h-100">
+          <div class="app-card-header">
+            <div>
+              <h2 class="app-card-title"><span class="material-icons">bar_chart</span>Doanh thu 7 ngày gần đây</h2>
+              <p class="page-subtitle">Tính theo ngày giao, không gồm đơn đã trả hàng</p>
+            </div>
+          </div>
+          <div class="app-card-body">
+            <div class="revenue-totals">
+              <div>
+                <span class="text-muted-app">Hôm nay</span>
+                <strong>{{dashboard.revenueToday | priceFormat}} VNĐ</strong>
+              </div>
+              <div>
+                <span class="text-muted-app">Tháng này</span>
+                <strong>{{dashboard.revenueThisMonth | priceFormat}} VNĐ</strong>
+              </div>
+            </div>
+
+            <ul class="chart" *ngIf="maxRevenue > 0">
+              <li *ngFor="let day of dashboard.dailyRevenues; last as isToday" tabindex="0">
+                <span class="chart-tooltip"><strong>{{day.revenue | priceFormat}} VNĐ</strong> {{day.date | date:"dd/MM/yyyy"}}</span>
+                <span class="chart-max" *ngIf="day.revenue == maxRevenue" aria-hidden="true">{{day.revenue | priceFormat}}</span>
+                <span class="chart-plot" aria-hidden="true">
+                  <span class="chart-bar" [style.height.%]="day.revenue / maxRevenue * 100"></span>
+                </span>
+                <span class="chart-day" aria-hidden="true">{{isToday ? 'Hôm nay' : (day.date | date:"dd/MM")}}</span>
+              </li>
+            </ul>
+            <p class="empty-state mb-0" *ngIf="maxRevenue == 0">Chưa giao đơn nào trong 7 ngày qua.</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-lg-5">
+        <section class="app-card h-100">
+          <div class="app-card-header">
+            <div>
+              <h2 class="app-card-title"><span class="material-icons">emoji_events</span>Sản phẩm bán chạy</h2>
+              <p class="page-subtitle">Theo số lượng trong các đơn đã giao</p>
+            </div>
+          </div>
+          <ol class="best-sellers" *ngIf="dashboard.bestSellers.length > 0">
+            <li *ngFor="let pr of dashboard.bestSellers; trackBy: trackById">
+              <img class="thumb" [src]="pr.imageUrl | imageUrl" appImgFallback alt="">
+              <a *ngIf="!pr.deleted" class="link-app best-seller-name" [routerLink]="['/detailProduct', pr.id]">{{pr.productName}}</a>
+              <span *ngIf="pr.deleted" class="best-seller-name text-muted-app">{{pr.productName}} (đã xóa)</span>
+              <span class="text-nowrap">Đã bán <strong>{{pr.soldQuantity}}</strong></span>
+            </li>
+          </ol>
+          <p class="empty-state mb-0" *ngIf="dashboard.bestSellers.length == 0">Chưa có sản phẩm nào được giao.</p>
+        </section>
+      </div>
+    </div>
+  </ng-container>
+</main>

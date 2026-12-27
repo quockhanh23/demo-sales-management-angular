@@ -36,19 +36,15 @@ export class OrderPaymentService {
       `/reject-return?idUser=${idUser}&idOrderPayment=${idOrderPayment}`, {reason})
   }
 
-  getAllReturnRequested(idUser: any, page: number): Observable<Page<OrderPayment>> {
-    return this.http.get<Page<OrderPayment>>(API_URL +
-      `/get-return-requested?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}`)
-  }
-
   getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser: any, orderPaymentStatus: any, page: number): Observable<Page<OrderPayment>> {
     return this.http.get<Page<OrderPayment>>(API_URL +
       `/get-all-order-payment?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}&orderPaymentStatus=${orderPaymentStatus}`)
   }
 
-  getAllOrderPaymentByOrderPaymentStatus(idUser: any, orderPaymentStatus: any, page: number): Observable<Page<OrderPayment>> {
-    return this.http.get<Page<OrderPayment>>(API_URL +
-      `/get-all-payment?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}&orderPaymentStatus=${orderPaymentStatus}`)
+  /** Danh sách đơn của mọi khách cho admin; filter: các tham số lọc, bỏ trống thì không lọc */
+  searchForAdmin(idUser: any, filter: Record<string, string>, page: number): Observable<Page<OrderPayment>> {
+    const params = {...filter, idUser, page, size: PAGE_SIZE};
+    return this.http.get<Page<OrderPayment>>(API_URL + '/get-all-payment', {params})
   }
 
   getDetailOrderPayment(idUser: any, idOrderPayment: any): Observable<OrderPayment> {

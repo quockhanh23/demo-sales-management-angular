@@ -1,12 +1,28 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
-import {ActivatedRoute, Router} from "@angular/router";
+import {FormBuilder} from "@angular/forms";
+import {ActivatedRoute, ParamMap, Params, Router} from "@angular/router";
 import {getErrorMessage, getLastPageIfOutOfRange, parsePage, setPreviousUrl, trackById} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
+import {UserService} from "../../services/user.service";
+import {User} from "../../models/user";
 import {AuthService} from "../../services/auth.service";
 
 /** Bộ lọc riêng, không phải trạng thái đơn: đơn đã giao đang chờ duyệt trả hàng */
 const RETURN_REQUESTED = 'RETURN_REQUESTED';
+/** Bộ lọc riêng: đơn chưa giao xong mà đã qua ngày giao dự kiến */
+const OVERDUE = 'OVERDUE';
+
+/** Bộ lọc đang áp dụng, tên trường cũng là tên tham số trên URL */
+interface OrderFilter {
+  status: string;
+  keyword: string;
+  fromDate: string;
+  toDate: string;
+  idCustomer: string;
+}
+
+const NO_FILTER: OrderFilter = {status: '', keyword: '', fromDate: '', toDate: '', idCustomer: ''};
 
 @Component({
   selector: 'app-admin-control-order',
@@ -19,7 +35,10 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
 
   orderPayments?: OrderPayment[]
   idUser: any
-  selectedStatus = ''
+  filter: OrderFilter = {...NO_FILTER}
+  /** Khách đang được lọc đơn (mở từ trang người dùng) */
+  customer?: User
+  readonly searchForm = this.formBuilder.nonNullable.group({keyword: '', fromDate: '', toDate: ''});
   messageLoadError?: string
   currentPage = 0
   totalPages = 0
@@ -31,11 +50,15 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
     {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
     {value: 'DELIVERY_SUCCESSFUL', label: 'Đã giao hàng'},
+    {value: OVERDUE, label: 'Quá hạn giao'},
     {value: RETURN_REQUESTED, label: 'Chờ duyệt trả hàng'},
     {value: 'ORDER_CANCELLED', label: 'Đã hủy'},
     {value: 'ORDER_RETURN', label: 'Đã trả hàng'},
   ]
+
   constructor(private orderPaymentService: OrderPaymentService,
+              private userService: UserService,
+              private formBuilder: FormBuilder,
               private router: Router,
               private activatedRoute: ActivatedRoute,
               private auth: AuthService) {
@@ -46,11 +69,11 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     if (this.idUser == null || this.idUser == "") return
     // Bộ lọc và số trang nằm trên URL: xem chi tiết đơn rồi quay lại vẫn giữ nguyên
     this.activatedRoute.queryParamMap.subscribe(params => {
-      const value = params.get('status') ?? '';
-      const status = this.statusFilters.some(f => f.value == value) ? value : '';
+      const filter = this.readFilter(params);
       const page = parsePage(params.get('page'));
-      if (this.loadStarted && status == this.selectedStatus && page == this.currentPage) return;
-      this.loadOrders(status, page);
+      const isSame = JSON.stringify(filter) == JSON.stringify(this.filter) && page == this.currentPage;
+      if (this.loadStarted && isSame) return;
+      this.loadOrders(filter, page);
     });
   }
 
@@ -60,34 +83,84 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
   }
 
   getAllOrderPayment(status: string, page = 0) {
-    this.loadOrders(status, page);
+    this.showOrders({...this.filter, status}, page);
+  }
+
+  search() {
+    const {keyword, fromDate, toDate} = this.searchForm.getRawValue();
+    this.showOrders({...this.filter, keyword: keyword.trim(), fromDate, toDate}, 0);
+  }
+
+  /** Bỏ từ khóa, ngày và khách đang lọc; giữ tab trạng thái */
+  clearSearch() {
+    this.showOrders({...NO_FILTER, status: this.filter.status}, 0);
+  }
+
+  get isSearching(): boolean {
+    return Object.entries(this.filter).some(([key, value]) => key != 'status' && value != '');
+  }
+
+  private showOrders(filter: OrderFilter, page: number) {
+    this.loadOrders(filter, page);
     this.router.navigate([], {
       relativeTo: this.activatedRoute, queryParams: this.urlParams, replaceUrl: true,
     }).then();
   }
 
   /** Giá trị mặc định để null cho URL gọn; số trang trên URL tính từ 1 */
-  private get urlParams() {
+  private get urlParams(): Params {
+    const params: Params = {};
+    Object.entries(this.filter).forEach(([key, value]) => params[key] = value || null);
+    params['page'] = this.currentPage > 0 ? this.currentPage + 1 : null;
+    return params;
+  }
+
+  /** Bỏ qua giá trị sai gõ tay trên URL */
+  private readFilter(params: ParamMap): OrderFilter {
+    const read = (key: string, isValid: (value: string) => boolean) => {
+      const value = params.get(key) ?? '';
+      return isValid(value) ? value : '';
+    };
+    const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value));
     return {
-      status: this.selectedStatus || null,
-      page: this.currentPage > 0 ? this.currentPage + 1 : null,
+      status: read('status', value => this.statusFilters.some(f => f.value == value)),
+      keyword: read('keyword', () => true),
+      fromDate: read('fromDate', isDate),
+      toDate: read('toDate', isDate),
+      idCustomer: read('idCustomer', value => /^\d{1,18}$/.test(value)),
     };
   }
 
-  private loadOrders(status: string, page: number) {
+  private toApiParams({status, ...others}: OrderFilter): Record<string, string> {
+    if (status == RETURN_REQUESTED) return {...others, returnRequested: 'true'};
+    if (status == OVERDUE) return {...others, overdue: 'true'};
+    return {...others, orderPaymentStatus: status};
+  }
+
+  private loadCustomer(idCustomer: string) {
+    if (this.customer?.id == idCustomer) return;
+    this.customer = undefined;
+    if (!idCustomer) return;
+    this.userService.getInformation(idCustomer).subscribe(user => {
+      if (this.filter.idCustomer == idCustomer) this.customer = {...user, id: idCustomer};
+    }, () => {
+      // Không lấy được tên thì tiêu đề chỉ ghi "một khách hàng", danh sách đơn vẫn dùng được
+    });
+  }
+
+  private loadOrders(filter: OrderFilter, page: number) {
     const request = ++this.lastRequest;
     this.loadStarted = true;
-    this.selectedStatus = status;
+    this.filter = filter;
     this.currentPage = page;
+    this.searchForm.setValue({keyword: filter.keyword, fromDate: filter.fromDate, toDate: filter.toDate});
+    this.loadCustomer(filter.idCustomer);
     setPreviousUrl(this.router.createUrlTree(['/managementOrder'], {queryParams: this.urlParams}).toString());
-    const orders = status == RETURN_REQUESTED
-      ? this.orderPaymentService.getAllReturnRequested(this.idUser, page)
-      : this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus(this.idUser, status, page);
-    orders.subscribe(result => {
+    this.orderPaymentService.searchForAdmin(this.idUser, this.toApiParams(filter), page).subscribe(result => {
       if (request !== this.lastRequest) return; // đã chuyển bộ lọc / trang khác trong lúc chờ
       const lastPage = getLastPageIfOutOfRange(page, result.page.totalPages);
       if (lastPage !== undefined) {
-        this.getAllOrderPayment(status, lastPage);
+        this.showOrders(filter, lastPage);
         return;
       }
       this.messageLoadError = undefined;

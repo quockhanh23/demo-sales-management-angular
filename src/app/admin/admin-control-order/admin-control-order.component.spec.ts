@@ -25,17 +25,18 @@ describe('AdminControlOrderComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should load return requests from their own API', () => {
+  it('should filter return requests and overdue orders', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);
     component.getAllOrderPayment('RETURN_REQUESTED');
-    http.expectNone(r => r.url.includes('/get-all-payment'));
-    http.expectOne(r => r.url.includes('/get-return-requested')).flush({
+    http.expectOne(r => r.params.get('returnRequested') == 'true' && !r.params.has('orderPaymentStatus')).flush({
       content: [{id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRequestedAt: '2026-01-01T00:00:00Z'}],
       page: {size: 10, number: 0, totalElements: 1, totalPages: 1}
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Chờ duyệt trả hàng');
+    component.getAllOrderPayment('OVERDUE');
+    http.expectOne(r => r.params.get('overdue') == 'true');
   });
 
   it('should mark only undelivered orders as overdue', () => {
@@ -45,7 +46,7 @@ describe('AdminControlOrderComponent', () => {
       {id: '3', orderPaymentStatus: 'ORDER_CONFIRM', estimatedOverdue: false},
     ];
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent.split('Quá hạn giao').length - 1).toBe(1);
+    expect(fixture.nativeElement.querySelector('tbody').textContent.split('Quá hạn giao').length - 1).toBe(1);
   });
 
   it('should keep the page in the URL and fall back to the last page when it no longer exists', async () => {
@@ -54,11 +55,11 @@ describe('AdminControlOrderComponent', () => {
     component.getAllOrderPayment('ORDER_CONFIRM', 4);
     await fixture.whenStable();
     expect(getPreviousQueryParams()).toEqual({status: 'ORDER_CONFIRM', page: '5'});
-    http.expectOne(r => r.url.includes('page=4&'))
+    http.expectOne(r => r.params.get('page') == '4')
       .flush({content: [], page: {size: 10, number: 4, totalElements: 12, totalPages: 2}});
     await fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/?status=ORDER_CONFIRM&page=2');
-    http.expectOne(r => r.url.includes('page=1&'))
+    http.expectOne(r => r.params.get('page') == '1')
       .flush({content: [{id: '1'}], page: {size: 10, number: 1, totalElements: 12, totalPages: 2}});
     expect(component.totalOrders).toBe(12);
     expect(component.orderPayments?.length).toBe(1);
@@ -77,5 +78,33 @@ describe('AdminControlOrderComponent', () => {
     http.expectOne(r => r.url.includes('/get-all-payment')).error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Thử lại');
+  });
+
+  it('should search by keyword and date, keep them when changing tab, and clear them', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.searchForm.setValue({keyword: ' An ', fromDate: '2026-01-01', toDate: ''});
+    component.search();
+    component.getAllOrderPayment('ORDER_CONFIRM');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/?status=ORDER_CONFIRM&keyword=An&fromDate=2026-01-01');
+    const requests = http.match(r => r.url.includes('/get-all-payment'));
+    expect(requests.length).toBe(2);
+    expect(requests[1].request.params.get('keyword')).toBe('An');
+    expect(requests[1].request.params.get('fromDate')).toBe('2026-01-01');
+    component.clearSearch();
+    http.expectOne(r => r.params.get('keyword') == '' && r.params.get('orderPaymentStatus') == 'ORDER_CONFIRM');
+  });
+
+  it('should show whose orders are listed and ignore invalid values in the URL', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.idUser = '1';
+    component.ngOnInit();
+    http.match(() => true);
+    await fixture.ngZone!.run(() => TestBed.inject(Router).navigate([], {queryParams: {idCustomer: '5', fromDate: 'abc', status: 'x'}}));
+    http.expectOne(r => r.params.get('idCustomer') == '5' && r.params.get('fromDate') == '' && r.params.get('orderPaymentStatus') == '');
+    http.expectOne(r => r.url.includes('/getInformation?idUser=5')).flush({fullName: 'Nguyễn An', username: 'an'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nguyễn An (an)');
   });
 });
