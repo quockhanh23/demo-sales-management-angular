@@ -32,7 +32,7 @@
       <button *ngIf="canReturn()" (click)="returnOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
         <span class="material-icons">assignment_return</span>{{returnLabel}}
       </button>
-      <button *ngIf="canRejectReturn()" (click)="rejectReturn()" [disabled]="isUpdating" type="button" class="btn btn-light">
+      <button *ngIf="canRejectReturn()" (click)="openReasonForm()" [disabled]="isUpdating" type="button" class="btn btn-light">
         <span class="material-icons">block</span>Từ chối trả hàng
       </button>
       <button *ngIf="canCancel()" (click)="cancelOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
@@ -40,6 +40,24 @@
       </button>
     </div>
   </div>
+
+  <!-- Lý do trả hàng / từ chối; đơn đổi trạng thái ở nơi khác thì tự ẩn -->
+  <form class="app-card" *ngIf="showReasonForm && (isAdmin ? canRejectReturn() : canReturn())" (ngSubmit)="submitReason()">
+    <div class="app-card-body">
+      <label class="form-label" for="reason">{{isAdmin ? 'Lý do từ chối trả hàng' : 'Lý do trả hàng'}} <span class="required">*</span></label>
+      <textarea id="reason" name="reason" [formControl]="reasonControl" class="form-control" rows="3" maxlength="500"></textarea>
+      <div class="form-hint">
+        Tối đa 500 ký tự.
+        <ng-container *ngIf="!isAdmin">Mỗi đơn chỉ gửi yêu cầu được 1 lần, cửa hàng sẽ xem xét và duyệt.</ng-container>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-2">
+        <button type="button" class="btn btn-light" [disabled]="isUpdating" (click)="closeReasonForm()">Đóng</button>
+        <button type="submit" class="btn btn-primary" [disabled]="isUpdating || reasonControl.invalid">
+          {{isAdmin ? 'Xác nhận từ chối' : 'Gửi yêu cầu'}}
+        </button>
+      </div>
+    </div>
+  </form>
 
   <div class="app-card empty-state" *ngIf="messageLoadError">
     <span class="material-icons">receipt_long</span>
@@ -156,6 +174,9 @@
               <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == paymentHistory?.status">Đơn hàng hủy bỏ</span>
               <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == paymentHistory?.status">Đơn hàng trả về</span>
               <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == paymentHistory?.status">Đã giao hàng</span>
+              <span class="app-badge app-badge-warning" *ngIf="'RETURN_REQUESTED' == paymentHistory?.event">Yêu cầu trả hàng</span>
+              <span class="app-badge app-badge-danger" *ngIf="'RETURN_REJECTED' == paymentHistory?.event">Từ chối trả hàng</span>
+              <div class="small mt-1 order-note" *ngIf="paymentHistory?.note">Lý do: {{paymentHistory.note}}</div>
             </li>
           </ul>
         </div>

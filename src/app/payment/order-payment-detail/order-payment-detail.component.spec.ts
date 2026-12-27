@@ -63,9 +63,23 @@ describe('OrderPaymentDetailComponent', () => {
     component.orderPayment = {id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL'};
     expect(has('Yêu cầu trả hàng')).toBeTrue();
     component.returnOrder();
-    component.returnOrder();
+    fixture.detectChanges();
+    const reason: HTMLTextAreaElement = fixture.nativeElement.querySelector('#reason');
+    component.submitReason();
+    http.expectNone(r => r.url.includes('/request-return')); // chưa nhập lý do
+    reason.value = ' Hàng lỗi ';
+    reason.dispatchEvent(new Event('input'));
+    component.submitReason();
+    component.submitReason();
     const requested = {id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRequestedAt: '2026-01-01T00:00:00Z'};
-    http.expectOne(r => r.url.includes('/request-return')).flush(requested);
+    const request = http.expectOne(r => r.url.includes('/request-return'));
+    expect(request.request.body).toEqual({reason: 'Hàng lỗi'});
+    request.flush(requested);
+    http.expectOne(r => r.url.includes('/get-all-history-order-payment'))
+      .flush([{id: '1', status: null, event: 'RETURN_REQUESTED', note: 'Hàng lỗi'}]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.timeline').textContent).toContain('Lý do: Hàng lỗi');
+    expect(fixture.nativeElement.querySelector('#reason')).toBeNull();
     http.expectNone(r => r.url.includes('/update-status-payment'));
     expect(has('trả hàng')).toBeFalse();
     expect(fixture.nativeElement.textContent).toContain('Chờ duyệt trả hàng');
@@ -73,11 +87,16 @@ describe('OrderPaymentDetailComponent', () => {
     component.role = 'ROLE_ADMIN';
     expect(has('Đồng ý trả hàng')).toBeTrue();
     expect(has('Từ chối trả hàng')).toBeTrue();
-    component.rejectReturn();
+    component.openReasonForm();
+    component.reasonControl.setValue('Quá hạn');
+    component.submitReason();
     http.expectOne(r => r.url.includes('/reject-return'))
       .flush({id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRejectedAt: '2026-01-02T00:00:00Z'});
     expect(has('Từ chối trả hàng')).toBeFalse();
     expect(fixture.nativeElement.textContent).toContain('Bị từ chối lúc');
+    component.role = 'ROLE_BUYER';
+    expect(component.canReturn()).toBeFalse(); // không gửi lại được
+    component.role = 'ROLE_ADMIN';
     component.returnOrder();
     http.expectOne(r => r.url.includes('/update-status-payment') && r.url.endsWith('status=ORDER_RETURN'));
   });
