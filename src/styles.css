@@ -376,6 +376,11 @@ a {
   color: #4b5563;
 }
 
+/* Một ô có thể có nhiều nhãn, ví dụ trạng thái đơn và "Quá hạn giao" */
+.app-table .app-badge {
+  margin: 2px 4px 2px 0;
+}
+
 .app-badge-primary { background: var(--app-primary-soft); color: var(--app-primary); }
 .app-badge-success { background: var(--app-success-soft); color: var(--app-success); }
 .app-badge-warning { background: var(--app-warning-soft); color: var(--app-warning); }

@@ -304,6 +304,10 @@ export class ProductDetailComponent implements OnInit {
 
   deleteComment(idComment: any) {
     if (this.isDeletingComment) return;
+    // Admin xóa bình luận của người khác thì hỏi lại
+    const owner = this.comments?.find(c => c.id === idComment)?.user;
+    if (this.isAdmin && owner?.id != this.idUser
+      && !confirm(`Xóa bình luận của ${owner?.username ?? 'người dùng này'}?`)) return;
     this.isDeletingComment = true;
     this.commentService.deleteComment(idComment, this.idUser).subscribe(() => {
       this.isDeletingComment = false;

@@ -42,7 +42,7 @@
   </div>
 
   <!-- Lý do trả hàng / từ chối; đơn đổi trạng thái ở nơi khác thì tự ẩn -->
-  <form class="app-card" *ngIf="showReasonForm && (isAdmin ? canRejectReturn() : canReturn())" (ngSubmit)="submitReason()">
+  <form class="app-card mb-4" *ngIf="showReasonForm && (isAdmin ? canRejectReturn() : canReturn())" (ngSubmit)="submitReason()">
     <div class="app-card-body">
       <label class="form-label" for="reason">{{isAdmin ? 'Lý do từ chối trả hàng' : 'Lý do trả hàng'}} <span class="required">*</span></label>
       <textarea id="reason" name="reason" [formControl]="reasonControl" class="form-control" rows="3" maxlength="500"></textarea>

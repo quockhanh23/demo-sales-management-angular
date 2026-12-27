@@ -213,7 +213,7 @@
           <p class="comment-content">{{pr?.content}}</p>
         </div>
         <button type="button" class="btn btn-sm btn-outline-danger comment-delete"
-                *ngIf="idUser == pr?.user?.id" [disabled]="isDeletingComment" (click)="deleteComment(pr?.id)" title="Xóa bình luận">
+                *ngIf="isAdmin || idUser == pr?.user?.id" [disabled]="isDeletingComment" (click)="deleteComment(pr?.id)" title="Xóa bình luận">
           <span class="material-icons">delete</span>
         </button>
       </div>

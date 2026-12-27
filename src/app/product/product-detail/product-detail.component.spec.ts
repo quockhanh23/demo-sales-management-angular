@@ -208,6 +208,30 @@ describe('ProductDetailComponent', () => {
     expect(component.commentsLoadError).toBeUndefined();
   });
 
+  it('should let only the admin delete comments of other users, after confirming', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(false);
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 5});
+    http.expectOne(r => r.url.includes('/get-comment-by-product')).flush({
+      content: [{id: '1', content: 'x', user: {id: '99', username: 'u99'}}],
+      page: {size: 10, number: 0, totalElements: 1, totalPages: 1}
+    });
+    component.idUser = '1';
+    component.isAdmin = false;
+    const button = (): HTMLButtonElement | null => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.comment-delete');
+    };
+    expect(button()).toBeNull();
+    component.isAdmin = true;
+    button()?.click();
+    expect(confirmSpy).toHaveBeenCalledOnceWith('Xóa bình luận của u99?');
+    http.expectNone(r => r.url.includes('/api/comments/delete'));
+    confirmSpy.and.returnValue(true);
+    button()?.click();
+    http.expectOne(r => r.url.includes('/api/comments/delete')).flush(null);
+  });
+
   it('should let the admin hide, reopen and delete the product', () => {
     const http = TestBed.inject(HttpTestingController);
     const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
