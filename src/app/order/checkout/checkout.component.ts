@@ -10,6 +10,9 @@ import {FormControl} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
 import {AuthService} from "../../services/auth.service";
 
+/** Ghi chú đang gõ, lưu theo mã giỏ: {idCart, note} */
+const NOTE_KEY = 'checkoutNote';
+
 @Component({
   selector: 'app-checkout',
   templateUrl: './checkout.component.html',
@@ -53,12 +56,34 @@ export class CheckoutComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.idUser == null || this.idUser == '') return;
+    this.noteControl.valueChanges.subscribe(() => this.saveNote());
     this.getAllOrderByUser();
     this.getAddressInUse();
   }
 
+  /** Giữ ghi chú khi khách rời trang (ví dụ đi thêm địa chỉ) rồi quay lại, trong cùng tab trình duyệt */
+  private saveNote() {
+    if (this.idOrderProduct == null || this.orderSuccess) return;
+    sessionStorage.setItem(NOTE_KEY, JSON.stringify({idCart: this.idOrderProduct, note: this.noteControl.value}));
+  }
+
+  /** Chỉ lấy lại ghi chú của đúng giỏ này, không lẫn sang đơn sau hoặc tài khoản khác */
+  private restoreNote() {
+    if (this.noteControl.value) {
+      this.saveNote(); // đã gõ trước khi giỏ tải xong
+      return;
+    }
+    const saved = JSON.parse(sessionStorage.getItem(NOTE_KEY) ?? 'null');
+    if (saved?.idCart == this.idOrderProduct) this.noteControl.setValue(saved?.note ?? '', {emitEvent: false});
+  }
+
   get count(): number {
     return this.orderProductDetailDTOS?.length ?? 0;
+  }
+
+  /** Đã tải xong và không có sản phẩm nào, ví dụ quay lại trang này sau khi đã đặt hàng */
+  get isCartEmpty(): boolean {
+    return this.shoppingCartDTO != null && this.count == 0;
   }
 
   /** Giỏ có sản phẩm ngừng bán thì không đặt hàng được, phải xóa sản phẩm đó trước */
@@ -91,7 +116,9 @@ export class CheckoutComponent implements OnInit {
       this.shoppingCartDTO = rs
       this.orderProductDetailDTOS = rs.shoppingCartDetailDTOList
       if (this.orderProductDetailDTOS != null && this.orderProductDetailDTOS.length > 0) {
+        const isFirstLoad = this.idOrderProduct == null;
         this.idOrderProduct = this.orderProductDetailDTOS[0]?.idOrderProduct
+        if (isFirstLoad) this.restoreNote();
       }
     }, error => {
       if (request !== this.lastRequest) return;
@@ -117,6 +144,7 @@ export class CheckoutComponent implements OnInit {
     this.orderPaymentService.createPayment(payment).subscribe(() => {
       this.isSubmitting = false;
       this.orderSuccess = true;
+      sessionStorage.removeItem(NOTE_KEY);
     }, error => {
       this.isSubmitting = false;
       // Mất kết nối (status 0): không biết server đã tạo đơn hay chưa. 409: giỏ này đã có đơn từ trước

@@ -48,6 +48,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   idUser: any
   // Tab đang mở: profile | order | password | address
   tab = 'profile';
+  /** Mở từ trang đặt hàng (?from=checkout) để thêm / sửa địa chỉ: có nút quay lại đặt hàng */
+  fromCheckout = false;
   newAddress = false;
   isSavingAddress = false;
   isChangingPassword = false;
@@ -107,6 +109,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       const tab = tabs.find(t => t == params.get('tab')) ?? 'profile';
       const status = this.orderFilters.find(f => f.value == params.get('status'))?.value ?? '';
       const page = parsePage(params.get('page'));
+      this.fromCheckout = params.get('from') == 'checkout';
       if (tab != this.tab || (tab == 'order' && (status != this.selectedOrderStatus || page != this.orderPage))) {
         this.tab = tab;
         if (tab == 'order') this.loadOrders(status, page);
@@ -126,7 +129,18 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       tab: this.tab == 'profile' ? null : this.tab,
       status: this.tab == 'order' ? this.selectedOrderStatus || null : null,
       page: this.tab == 'order' && this.orderPage > 0 ? this.orderPage + 1 : null,
+      from: this.fromCheckout ? 'checkout' : null,
     };
+  }
+
+  /** null thì liên kết không bấm được: đang lưu địa chỉ mà sang trang đặt hàng thì sẽ thấy địa chỉ cũ */
+  get checkoutLink(): string[] | null {
+    return this.isSavingAddress ? null : ['/checkout'];
+  }
+
+  get checkoutHint(): string {
+    if (this.address == null) return 'Bạn đang đặt hàng dở.'; // chưa tải xong hoặc tải lỗi
+    return this.address.length > 0 ? 'Đơn hàng sẽ giao đến địa chỉ "Đang dùng".' : 'Thêm địa chỉ để tiếp tục đặt hàng.';
   }
 
   private rememberUrl() {

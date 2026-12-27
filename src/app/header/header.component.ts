@@ -1,29 +1,35 @@
-import {Component, OnInit} from '@angular/core';
+import {Component} from '@angular/core';
 import {Router} from "@angular/router";
 import {setPreviousUrl} from "../shared/utils";
 import {AuthService} from "../services/auth.service";
 
+/** Dùng chung cho mọi trang (đặt ở AppComponent), chỉ tạo 1 lần nên luôn đọc trực tiếp từ AuthService */
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css']
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent {
 
-  username?: string | null
-  role?: string | null
+  /** Vừa chọn một mục: đóng menu dù chuột vẫn ở trên đó, tới khi rời chuột hoặc mở lại */
+  menuClosed = false
 
   constructor(private router: Router,
               private auth: AuthService) {
   }
 
-  ngOnInit(): void {
-    this.username = this.auth.username
-    this.role = this.auth.role
+  get username(): string | null {
+    return this.auth.username;
   }
 
   get isAdmin(): boolean {
-    return this.role == "ROLE_ADMIN";
+    return this.auth.isAdmin;
+  }
+
+  closeMenu() {
+    this.menuClosed = true;
+    // Menu cũng mở khi có phần tử bên trong đang được focus
+    (document.activeElement as HTMLElement | null)?.blur();
   }
 
   /** Trang đang xem, để đăng nhập xong quay lại; ở trang đăng nhập / đăng ký thì giữ trang đã nhớ từ trước */

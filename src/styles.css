@@ -46,6 +46,11 @@
   --bs-link-hover-color: var(--app-primary-hover);
 }
 
+/* Luôn chừa chỗ cho thanh cuộn: nếu không, chuyển giữa trang dài và trang ngắn thì header bị lệch ngang */
+html {
+  overflow-y: scroll;
+}
+
 html, body {
   min-height: 100%;
 }
@@ -78,7 +83,7 @@ app-root > app-footer {
   flex-shrink: 0;
 }
 
-/* Sticky phải đặt trên thẻ host <app-header> (cha của nó cao bằng cả trang),
+/* Sticky phải đặt trên thẻ host <app-header> (cha của nó là app-root, cao bằng cả trang),
    đặt trên <header> bên trong sẽ không có tác dụng */
 app-header {
   position: sticky;
@@ -841,6 +846,10 @@ a {
 .dropdown:hover .dropdown-content,
 .dropdown:focus-within .dropdown-content {
   display: block;
+}
+
+.dropdown.closed .dropdown-content {
+  display: none;
 }
 
 /* ---------- Modal (mở bằng checkbox #control-modal) ---------- */

@@ -13,10 +13,11 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render footer and toast', () => {
+  it('should render one header, footer and toast', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('app-header').length).toBe(1);
     expect(compiled.querySelector('app-footer')).not.toBeNull();
     expect(compiled.querySelector('app-toast')).not.toBeNull();
   });

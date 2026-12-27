@@ -1,5 +1,3 @@
-<app-header></app-header>
-
 <main class="page">
   <div class="page-header">
     <div class="page-header-left">
@@ -13,7 +11,26 @@
     </div>
   </div>
 
-  <div class="row g-4 animate-bottom">
+  <div class="app-card empty-state" *ngIf="isCartEmpty">
+    <img src="assets/image/empty.png" alt="Giỏ hàng trống">
+    <h5>Giỏ hàng của bạn đang trống</h5>
+    <p>Chưa có sản phẩm nào để đặt hàng.</p>
+    <a class="btn btn-primary" [routerLink]="['/']">
+      <span class="material-icons">storefront</span>Tiếp tục mua sắm
+    </a>
+    <!-- Đơn có thể đã được tạo (mất kết nối, đặt trùng) nên giỏ trống: vẫn phải báo cho khách -->
+    <ng-container *ngTemplateOutlet="orderError"></ng-container>
+  </div>
+
+  <ng-template #orderError>
+    <div *ngIf="messageError != null" class="alert alert-danger mt-3 mb-0" role="alert">
+      {{messageError}}
+      <a class="link-app" *ngIf="showOrdersLink" [routerLink]="ordersLink.path"
+         [queryParams]="ordersLink.queryParams">Xem đơn hàng</a>
+    </div>
+  </ng-template>
+
+  <div class="row g-4 animate-bottom" *ngIf="!isCartEmpty">
     <div class="col-lg-8">
       <!-- Địa chỉ giao hàng -->
       <div class="app-card">
@@ -33,7 +50,7 @@
             </p>
             <p class="form-hint mb-0 mt-2" *ngIf="!addressInUse.receiverName">
               Địa chỉ chưa có người nhận, cửa hàng sẽ liên hệ theo thông tin tài khoản.
-              <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address'}">Cập nhật người nhận</span>
+              <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address', from: 'checkout'}">Cập nhật người nhận</span>
             </p>
           </ng-container>
           <div *ngIf="addressLoadError" class="alert alert-danger mb-0" role="alert">
@@ -42,7 +59,7 @@
           </div>
           <div *ngIf="addressLoaded && addressInUse == null" class="alert alert-danger mb-0" role="alert">
             Bạn phải thêm địa chỉ giao hàng.
-            <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address'}">Nhấn vào đây để thêm địa chỉ</span>
+            <span class="link-app" [routerLink]="['/detailUser']" [queryParams]="{tab: 'address', from: 'checkout'}">Nhấn vào đây để thêm địa chỉ</span>
           </div>
         </div>
       </div>
@@ -131,11 +148,7 @@
             Có sản phẩm vượt quá số lượng còn trong kho, vui lòng
             <span class="link-app" [routerLink]="['/orderList']">điều chỉnh trong giỏ hàng</span> để đặt hàng.
           </div>
-          <div *ngIf="messageError != null" class="alert alert-danger mt-3 mb-0" role="alert">
-            {{messageError}}
-            <a class="link-app" *ngIf="showOrdersLink" [routerLink]="ordersLink.path"
-               [queryParams]="ordersLink.queryParams">Xem đơn hàng</a>
-          </div>
+          <ng-container *ngTemplateOutlet="orderError"></ng-container>
 
           <button type="button" class="btn btn-primary w-100 mt-3"
                   *ngIf="count != 0 && addressInUse != null"

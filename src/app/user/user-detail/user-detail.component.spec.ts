@@ -291,4 +291,40 @@ describe('UserDetailComponent', () => {
     component.openNewAddress();
     expect(component.messageErrorAddress).toBeUndefined();
   });
+
+  it('should offer a way back to checkout only when opened from it, and keep it when changing tab', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    component.idUser = '1';
+    component.ngOnInit();
+    http.match(r => r.url.includes('/get-all-address-by-user')).forEach(r => r.flush([]));
+    const links = () => {
+      fixture.detectChanges();
+      return Array.from(fixture.nativeElement.querySelectorAll('main a[href="/checkout"]')).length;
+    };
+    await fixture.ngZone!.run(() => router.navigate([], {queryParams: {tab: 'address'}}));
+    expect(links()).toBe(0);
+    await fixture.ngZone!.run(() => router.navigate([], {queryParams: {tab: 'address', from: 'checkout'}}));
+    expect(links()).toBe(2); // nút ← và nút Quay lại đặt hàng
+    expect(fixture.nativeElement.textContent).toContain('Thêm địa chỉ để tiếp tục đặt hàng');
+    component.changeTab('password');
+    await fixture.whenStable();
+    expect(router.url).toBe('/?tab=password&from=checkout');
+    expect(links()).toBe(1);
+  });
+
+  it('should not leave for checkout while saving, nor ask for an address before the list is loaded', () => {
+    component.tab = 'address';
+    component.fromCheckout = true;
+    const text = () => { fixture.detectChanges(); return fixture.nativeElement.querySelector('.checkout-hint').textContent; };
+    const links = () => fixture.nativeElement.querySelectorAll('main a[href="/checkout"]').length;
+    component.address = undefined;
+    expect(text()).not.toContain('Thêm địa chỉ');
+    component.address = [];
+    expect(text()).toContain('Thêm địa chỉ để tiếp tục');
+    expect(links()).toBe(2);
+    component.isSavingAddress = true;
+    fixture.detectChanges();
+    expect(links()).toBe(0);
+  });
 });

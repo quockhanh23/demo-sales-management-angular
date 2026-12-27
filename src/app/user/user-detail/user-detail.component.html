@@ -1,9 +1,7 @@
-<app-header></app-header>
-
 <main class="page">
   <div class="page-header">
     <div class="page-header-left">
-      <a class="btn-back" [routerLink]="['/']" title="Quay lại trang chủ">
+      <a class="btn-back" [routerLink]="fromCheckout ? checkoutLink : ['/']" [title]="fromCheckout ? 'Quay lại đặt hàng' : 'Quay lại trang chủ'">
         <span class="material-icons">arrow_back</span>
       </a>
       <div>
@@ -222,6 +220,13 @@
         </div>
 
         <div class="app-card-body">
+          <div class="checkout-hint" *ngIf="fromCheckout">
+            <span>{{checkoutHint}}</span>
+            <a class="btn btn-sm" [ngClass]="address?.length ? 'btn-primary' : 'btn-light'"
+               [class.disabled]="isSavingAddress" [routerLink]="checkoutLink">
+              <span class="material-icons">shopping_cart_checkout</span>Quay lại đặt hàng
+            </a>
+          </div>
           <div class="row g-4">
             <!-- Address list -->
             <div [class.col-lg-7]="newAddress" class="col-12">

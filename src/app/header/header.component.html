@@ -12,12 +12,12 @@
       <a *ngIf="username != null" class="nav-item" [routerLink]="['/orderList']" routerLinkActive="active">
         <span class="material-icons">shopping_cart</span><span class="nav-text">Giỏ hàng</span>
       </a>
-      <div *ngIf="isAdmin" class="dropdown">
-        <span class="nav-item" tabindex="0">
+      <div *ngIf="isAdmin" class="dropdown" [class.closed]="menuClosed" (mouseleave)="menuClosed = false">
+        <span class="nav-item" tabindex="0" (mousedown)="menuClosed = false" (focus)="menuClosed = false">
           <span class="material-icons">admin_panel_settings</span><span class="nav-text">Quản trị</span>
           <span class="material-icons caret">expand_more</span>
         </span>
-        <div class="dropdown-content dropdown-left">
+        <div class="dropdown-content dropdown-left" (click)="closeMenu()">
           <a [routerLink]="['/dashboard']"><span class="material-icons">bar_chart</span>Tổng quan</a>
           <a [routerLink]="['/managementProduct']"><span class="material-icons">inventory_2</span>Quản lý sản phẩm</a>
           <a [routerLink]="['/createProduct']"><span class="material-icons">add_box</span>Thêm sản phẩm</a>
@@ -35,13 +35,13 @@
         <a class="btn btn-primary btn-sm" [routerLink]="['/register']" [queryParams]="{returnUrl: returnUrl}">Đăng ký</a>
       </ng-container>
 
-      <div *ngIf="username != null" class="dropdown">
-        <span class="user-chip" tabindex="0">
+      <div *ngIf="username != null" class="dropdown" [class.closed]="menuClosed" (mouseleave)="menuClosed = false">
+        <span class="user-chip" tabindex="0" (mousedown)="menuClosed = false" (focus)="menuClosed = false">
           <span class="avatar">{{ (username || '?').charAt(0).toUpperCase() }}</span>
           <span class="user-name">{{username}}</span>
           <span class="material-icons caret">expand_more</span>
         </span>
-        <div class="dropdown-content">
+        <div class="dropdown-content" (click)="closeMenu()">
           <a [routerLink]="['/detailUser']"><span class="material-icons">person</span>Trang cá nhân</a>
           <a [routerLink]="['/orderList']"><span class="material-icons">shopping_cart</span>Giỏ hàng</a>
           <span class="dropdown-link text-danger" (click)="logOut()">
