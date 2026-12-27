@@ -35,6 +35,19 @@ describe('AdminControlComponent', () => {
     expect(confirmSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('should not touch the URL when the account is locked after leaving the page', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    spyOn(window, 'confirm').and.returnValue(true);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.changeUserStatus({id: '2', username: 'an'}, 'BANED');
+    const request = http.expectOne(r => r.url.includes('type=BANED'));
+    fixture.destroy();
+    request.flush(null);
+    expect(navigate).not.toHaveBeenCalled();
+    http.expectNone(r => r.url.includes('/get-all-user'));
+  });
+
   it('should number users across pages and ignore an older page that arrives late', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);

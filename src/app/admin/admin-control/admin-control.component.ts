@@ -28,6 +28,7 @@ export class AdminControlComponent implements OnInit, OnDestroy {
   totalUsers = 0;
   private loadStarted = false;
   private lastRequest = 0;
+  private destroyed = false;
 
   constructor(private adminService: AdminService,
               private router: Router,
@@ -58,6 +59,7 @@ export class AdminControlComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     // Đã rời trang: bỏ kết quả về muộn, để không chuyển hướng người dùng quay lại danh sách
     this.lastRequest++;
+    this.destroyed = true;
   }
 
   search() {
@@ -110,7 +112,8 @@ export class AdminControlComponent implements OnInit, OnDestroy {
     if (type == 'BANED' && !confirm(`Khóa tài khoản "${user.username}"? Người này sẽ không đăng nhập và mua hàng được.`)) return;
     this.adminService.userAction(this.idUser, user.id, type).subscribe(() => {
       this.toast.show(type == 'BANED' ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản")
-      this.getAllUser();
+      // Đã sang trang khác trong lúc chờ: tải lại sẽ ghi đè bộ lọc trên URL của trang đó
+      if (!this.destroyed) this.getAllUser();
     }, error => {
       this.toast.error(getErrorMessage(error, "Không thể cập nhật trạng thái tài khoản"))
     })
