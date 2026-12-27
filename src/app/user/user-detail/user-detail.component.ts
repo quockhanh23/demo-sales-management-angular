@@ -1,6 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {getLastPageIfOutOfRange, isOverdue, parsePage, toDateInput, trackById} from "../../shared/utils";
+import {getLastPageIfOutOfRange, isOverdue, isReturnRequested, parsePage, toDateInput, trackById} from "../../shared/utils";
 import {User} from "../../models/user";
 import {UserService} from "../../services/user.service";
 import {AddressService} from "../../services/address.service";
@@ -24,6 +24,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
   readonly isOverdue = isOverdue;
+  readonly isReturnRequested = isReturnRequested;
 
   user?: User
   address?: Address[]

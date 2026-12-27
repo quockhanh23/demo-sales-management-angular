@@ -55,6 +55,8 @@ export class ProductDetailComponent implements OnInit {
   fileDetail?: FileDetails
   uploading = false
   isUpdating = false
+  /** Đang ẩn / mở bán / xóa sản phẩm */
+  isChangingProduct = false
   isCommenting = false
   isRating = false
   isDeletingComment = false
@@ -202,7 +204,7 @@ export class ProductDetailComponent implements OnInit {
     // Chỉ gửi thể loại khi có đổi: không gửi thì backend giữ thể loại cũ (kể cả thể loại đã bị xóa)
     const idCategory = String(this.productForm.value.idCategory ?? '');
     if (idCategory && idCategory != String(this.product?.idCategory ?? '')) product.idCategory = idCategory;
-    this.productService.updateProduct(product, this.idProduct, this.idUser, "ACTIVE").subscribe(() => {
+    this.productService.updateProduct(product, this.idProduct, this.idUser).subscribe(() => {
       this.isUpdating = false
       this.clearSelectedFile();
       this.detailProduct()
@@ -211,6 +213,32 @@ export class ProductDetailComponent implements OnInit {
     }, error => {
       this.isUpdating = false
       this.toast.show(error?.error?.message ?? "Không thể cập nhật sản phẩm")
+    })
+  }
+
+  changeProductStatus(status: 'ACTIVE' | 'INACTIVE') {
+    if (this.isChangingProduct) return;
+    if (status == 'INACTIVE' && !confirm("Ẩn sản phẩm này? Khách sẽ không thấy trong danh sách và không đặt mua được.")) return;
+    this.isChangingProduct = true;
+    this.productService.updateStatusProduct(this.idProduct, this.idUser, status).subscribe(() => {
+      this.isChangingProduct = false;
+      if (this.product) this.product.status = status;
+      this.toast.show(status == 'INACTIVE' ? "Đã ẩn sản phẩm" : "Đã mở bán lại sản phẩm")
+    }, error => {
+      this.isChangingProduct = false;
+      this.toast.show(error?.error?.message ?? "Không thể cập nhật trạng thái sản phẩm")
+    })
+  }
+
+  deleteProduct() {
+    if (this.isChangingProduct || !confirm("Xóa sản phẩm này? Sản phẩm đã xóa không khôi phục được.")) return;
+    this.isChangingProduct = true;
+    this.productService.deleteProduct(this.idProduct, this.idUser).subscribe(() => {
+      this.toast.show("Đã xóa sản phẩm")
+      this.router.navigate(this.backLink, {queryParams: this.backQueryParams}).then();
+    }, error => {
+      this.isChangingProduct = false;
+      this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm")
     })
   }
 

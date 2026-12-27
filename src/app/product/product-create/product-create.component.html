@@ -61,7 +61,7 @@
         <div class="col-md-6 mb-3">
           <label class="form-label" for="price">Giá sản phẩm <span class="required">*</span></label>
           <div class="input-suffix-wrap">
-            <input id="price" formControlName="price" (input)="formatPrice()" class="form-control"
+            <input id="price" formControlName="price" (input)="formatPrice($event)" class="form-control"
                    placeholder="Nhập giá sản phẩm...">
             <span class="input-suffix">VNĐ</span>
           </div>

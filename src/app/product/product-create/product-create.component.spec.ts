@@ -67,6 +67,25 @@ describe('ProductCreateComponent', () => {
     expect(price.value).toBe('123,456,789,012');
   });
 
+  it('should keep the caret after the edited digit when formatting the price', () => {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#price');
+    // [nội dung và vị trí con trỏ ngay sau khi gõ, kết quả mong đợi]
+    for (const [typed, caret, expected, expectedCaret] of [
+      ['1,9234,567', 3, '19,234,567', 2], // chèn số 9 sau "1,"
+      ['1,24,567', 3, '124,567', 2],      // xóa số 3 trong 1,234,567
+      ['1234', 4, '1,234', 5],            // gõ ở cuối
+      ['5,000', 0, '5,000', 0],           // con trỏ ở đầu ô
+      ['0500', 1, '500', 0],              // số 0 ở đầu bị cắt
+      ['1x,000', 2, '1,000', 1],          // kí tự không phải số
+    ] as [string, number, string, number][]) {
+      input.value = typed;
+      input.setSelectionRange(caret, caret);
+      input.dispatchEvent(new Event('input'));
+      expect(input.value).withContext(typed).toBe(expected);
+      expect(input.selectionStart).withContext(typed).toBe(expectedCaret);
+    }
+  });
+
   it('should show an error when the categories cannot be loaded', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);

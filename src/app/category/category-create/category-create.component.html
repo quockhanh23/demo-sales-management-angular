@@ -31,16 +31,43 @@
               <th class="col-index">STT</th>
               <th>Tên loại sản phẩm</th>
               <th class="col-date">Ngày tạo</th>
+              <th>Hoạt động</th>
             </tr>
             </thead>
             <tbody>
             <tr *ngFor="let category of categories; index as i; trackBy: trackById">
               <td class="text-muted-app">{{ i + 1 }}</td>
-              <td class="fw-medium">{{ category?.content }}</td>
+              <td class="fw-medium">
+                <ng-container *ngIf="editingId != category.id">{{ category?.content }}</ng-container>
+                <input *ngIf="editingId == category.id" type="text" class="form-control" maxlength="100"
+                       aria-label="Tên loại sản phẩm" [formControl]="editContent"
+                       (keydown.enter)="updateCategory()" (keydown.escape)="cancelEdit()">
+              </td>
               <td class="text-muted-app">{{ category?.createdAt | date:"dd/MM/yyyy HH:mm:ss" }}</td>
+              <td>
+                <div class="d-flex gap-2" *ngIf="editingId != category.id">
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="isChanging"
+                          (click)="startEdit(category)" title="Sửa" aria-label="Sửa">
+                    <span class="material-icons">edit</span>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="isChanging"
+                          (click)="deleteCategory(category)" title="Xóa" aria-label="Xóa">
+                    <span class="material-icons">delete</span>
+                  </button>
+                </div>
+                <div class="d-flex gap-2" *ngIf="editingId == category.id">
+                  <button type="button" class="btn btn-sm btn-primary" [disabled]="isChanging || editContent.invalid"
+                          (click)="updateCategory()" title="Lưu" aria-label="Lưu">
+                    <span class="material-icons">save</span>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light" (click)="cancelEdit()" title="Hủy" aria-label="Hủy">
+                    <span class="material-icons">close</span>
+                  </button>
+                </div>
+              </td>
             </tr>
             <tr *ngIf="messageLoadError">
-              <td colspan="3" class="empty-state">
+              <td colspan="4" class="empty-state">
                 <span class="material-icons">cloud_off</span>
                 <p>{{ messageLoadError }}</p>
                 <button type="button" class="btn btn-primary btn-sm" (click)="getAllCategory()">
@@ -49,7 +76,7 @@
               </td>
             </tr>
             <tr *ngIf="!messageLoadError && categories?.length === 0">
-              <td colspan="3" class="empty-state">
+              <td colspan="4" class="empty-state">
                 <span class="material-icons">inventory_2</span>
                 <p class="mb-0">Chưa có loại sản phẩm nào</p>
               </td>

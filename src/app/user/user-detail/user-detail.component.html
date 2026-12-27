@@ -158,6 +158,7 @@
                 <span class="app-badge app-badge-danger"
                       *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
                 <span *ngIf="isOverdue(pay)" class="app-badge app-badge-danger">Quá hạn giao</span>
+                <span *ngIf="isReturnRequested(pay)" class="app-badge app-badge-warning">Chờ duyệt trả hàng</span>
               </td>
               <td class="text-end">
                 <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="link-app text-nowrap">Xem chi tiết</a>

@@ -27,10 +27,22 @@
       <span class="material-icons">shopping_cart</span>
       <span class="count-badge" *ngIf="countProductOfUser > 0">{{countProductOfUser}}</span>
     </a>
-    <button type="button" class="btn btn-outline-primary" *ngIf="isAdmin && !checkUpdateProduct"
-            (click)="openUpdateForm()">
-      <span class="material-icons">edit</span>Chỉnh sửa
-    </button>
+    <div class="d-flex flex-wrap gap-2" *ngIf="isAdmin && !checkUpdateProduct">
+      <button type="button" class="btn btn-outline-primary" (click)="openUpdateForm()">
+        <span class="material-icons">edit</span>Chỉnh sửa
+      </button>
+      <button type="button" class="btn btn-light" *ngIf="product?.status != 'INACTIVE'"
+              [disabled]="isChangingProduct" (click)="changeProductStatus('INACTIVE')">
+        <span class="material-icons">visibility_off</span>Ẩn sản phẩm
+      </button>
+      <button type="button" class="btn btn-light" *ngIf="product?.status == 'INACTIVE'"
+              [disabled]="isChangingProduct" (click)="changeProductStatus('ACTIVE')">
+        <span class="material-icons">visibility</span>Mở bán lại
+      </button>
+      <button type="button" class="btn btn-outline-danger" [disabled]="isChangingProduct" (click)="deleteProduct()">
+        <span class="material-icons">delete</span>Xóa
+      </button>
+    </div>
     <button type="button" class="btn btn-light" *ngIf="isAdmin && checkUpdateProduct"
             (click)="closeUpdateForm()">
       <span class="material-icons">close</span>Hủy chỉnh sửa

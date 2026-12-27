@@ -131,9 +131,21 @@ export class ProductCreateComponent implements OnInit {
   }
 
   /** Định dạng giá khi gõ: chỉ giữ chữ số, thêm dấu phẩy ngăn cách hàng nghìn */
-  formatPrice() {
+  formatPrice(event?: Event) {
+    const input = event?.target as HTMLInputElement | undefined;
+    const beforeCaret = input?.value.slice(0, input.selectionStart ?? undefined) ?? '';
     const control = this.productForm.get('price');
     const digits = String(control?.value ?? '').replace(/\D/g, '').slice(0, PRICE_MAX_DIGITS);
-    control?.setValue(digits ? Number(digits).toLocaleString('en-US') : '', {emitEvent: false});
+    const formatted = digits ? Number(digits).toLocaleString('en-US') : '';
+    control?.setValue(formatted, {emitEvent: false});
+    if (!input) return;
+    // Gán lại giá trị làm con trỏ nhảy về cuối ô: đặt lại ngay sau chữ số vừa gõ (bỏ các số 0 ở đầu đã bị cắt)
+    const removedZeros = digits.length - formatted.replace(/,/g, '').length;
+    let digitsLeft = beforeCaret.replace(/\D/g, '').length - removedZeros;
+    let caret = 0;
+    while (digitsLeft > 0 && caret < formatted.length) {
+      if (formatted[caret++] != ',') digitsLeft--;
+    }
+    input.setSelectionRange(caret, caret);
   }
 }

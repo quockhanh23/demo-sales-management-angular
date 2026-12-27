@@ -126,26 +126,3 @@
 <div *ngIf="isLoading" class="loader-wrap">
   <div id="loader"></div>
 </div>
-
-<!-- Modal chưa đăng nhập -->
-<input type="checkbox" id="control-modal" [checked]="showLoginModal"/>
-
-<label for="control-modal" class="d-none"></label>
-
-<div class="modal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <span class="material-icons text-warning">lock</span>
-      <h4>Bạn chưa đăng nhập !!</h4>
-      <label [routerLink]="['/login']" for="control-modal" class="modal-close">
-        <span class="material-icons">close</span>
-      </label>
-    </div>
-    <div class="modal-body">
-      <p class="mb-3 text-muted-app">Vui lòng đăng nhập để xem giỏ hàng của bạn.</p>
-      <a class="btn btn-primary w-100" [routerLink]="['/login']">
-        <span class="material-icons">login</span>Nhấn vào đây để quay về trang đăng nhập
-      </a>
-    </div>
-  </div>
-</div>

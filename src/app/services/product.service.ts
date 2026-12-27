@@ -29,8 +29,20 @@ export class ProductService {
     return this.http.post<Product>(API_URL + '/create-product?idUser=' + `${idUser}`, product)
   }
 
-  updateProduct(product: Product, idProduct: any, idUser: any, status: any): Observable<Product> {
-    return this.http.put<Product>(API_URL +
-      `/update-product?idProduct=${idProduct}&idUser=${idUser}&status=${status}`, product)
+  updateProduct(product: Product, idProduct: any, idUser: any): Observable<Product> {
+    return this.http.put<Product>(API_URL + `/update-product?idProduct=${idProduct}&idUser=${idUser}`, product)
+  }
+
+  /** status: 'INACTIVE' để ẩn (ngừng bán), 'ACTIVE' để mở bán lại */
+  updateStatusProduct(idProduct: any, idUser: any, status: 'ACTIVE' | 'INACTIVE'): Observable<any> {
+    return this.http.delete<any>(API_URL + `/update-status-product?idProduct=${idProduct}&idUser=${idUser}&status=${status}`)
+  }
+
+  deleteProduct(idProduct: any, idUser: any): Observable<any> {
+    return this.http.delete<any>(API_URL + `/delete-product?idProduct=${idProduct}&idUser=${idUser}`)
+  }
+
+  getAllInactiveProduct(idUser: any): Observable<ProductDTO[]> {
+    return this.http.get<ProductDTO[]>(API_URL + `/get-inactive-product?idUser=${idUser}`)
   }
 }

@@ -1,9 +1,12 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {getLastPageIfOutOfRange, isOverdue, parsePage, trackById} from "../../shared/utils";
+import {getLastPageIfOutOfRange, isOverdue, isReturnRequested, parsePage, trackById} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {environment} from "../../../environments/environment";
+
+/** Bộ lọc riêng, không phải trạng thái đơn: đơn đã giao đang chờ duyệt trả hàng */
+const RETURN_REQUESTED = 'RETURN_REQUESTED';
 
 @Component({
   selector: 'app-admin-control-order',
@@ -14,6 +17,7 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
   readonly isOverdue = isOverdue;
+  readonly isReturnRequested = isReturnRequested;
 
   orderPayments?: OrderPayment[]
   idUser: any
@@ -29,6 +33,7 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
     {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
     {value: 'DELIVERY_SUCCESSFUL', label: 'Đã giao hàng'},
+    {value: RETURN_REQUESTED, label: 'Chờ duyệt trả hàng'},
     {value: 'ORDER_CANCELLED', label: 'Đã hủy'},
     {value: 'ORDER_RETURN', label: 'Đã trả hàng'},
   ]
@@ -77,8 +82,10 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
     this.currentPage = page;
     environment.previousUrl = this.router
       .createUrlTree(['/managementOrder'], {queryParams: this.urlParams}).toString();
-    this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus
-    (this.idUser, status, page).subscribe(result => {
+    const orders = status == RETURN_REQUESTED
+      ? this.orderPaymentService.getAllReturnRequested(this.idUser, page)
+      : this.orderPaymentService.getAllOrderPaymentByOrderPaymentStatus(this.idUser, status, page);
+    orders.subscribe(result => {
       if (request !== this.lastRequest) return; // đã chuyển bộ lọc / trang khác trong lúc chờ
       const lastPage = getLastPageIfOutOfRange(page, result.page.totalPages);
       if (lastPage !== undefined) {

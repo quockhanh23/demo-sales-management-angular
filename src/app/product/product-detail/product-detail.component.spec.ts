@@ -1,3 +1,4 @@
+import {Router} from '@angular/router';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {ProductDetailComponent} from './product-detail.component';
@@ -205,6 +206,34 @@ describe('ProductDetailComponent', () => {
     http.expectOne(r => r.url.includes('page=1&')).flush(page(1, '1'));
     expect(component.commentPage).toBe(1);
     expect(component.commentsLoadError).toBeUndefined();
+  });
+
+  it('should let the admin hide, reopen and delete the product', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const confirmSpy = spyOn(window, 'confirm').and.returnValue(true);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const text = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.textContent;
+    };
+    component.isAdmin = true;
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 5, status: 'ACTIVE'});
+    expect(text()).toContain('Ẩn sản phẩm');
+    component.changeProductStatus('INACTIVE');
+    component.changeProductStatus('INACTIVE');
+    http.expectOne(r => r.url.includes('/update-status-product') && r.url.endsWith('status=INACTIVE')).flush({});
+    expect(text()).toContain('Mở bán lại');
+    expect(text()).toContain('Ngừng bán');
+    component.changeProductStatus('ACTIVE');
+    http.expectOne(r => r.url.endsWith('status=ACTIVE')).flush({});
+    expect(text()).toContain('Ẩn sản phẩm');
+    confirmSpy.and.returnValue(false);
+    component.deleteProduct();
+    http.expectNone(r => r.url.includes('/delete-product'));
+    confirmSpy.and.returnValue(true);
+    component.deleteProduct();
+    http.expectOne(r => r.url.includes('/delete-product')).flush(null);
+    expect(navigate).toHaveBeenCalled();
   });
 
   it('should show the current category when editing and send it only when changed', async () => {

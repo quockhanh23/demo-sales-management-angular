@@ -23,6 +23,12 @@ export class CategoryCreateComponent implements OnInit {
     content: new FormControl('', [Validators.required, whitespaceValidator()]),
   });
 
+  /** Loại đang sửa ngay trong bảng */
+  editingId?: string
+  editContent = new FormControl('', [Validators.required, whitespaceValidator()]);
+  /** Đang lưu hoặc xóa một loại */
+  isChanging = false;
+
   constructor(private formBuilder: FormBuilder,
               private categoryService: CategoryService,
               private toast: ToastService) {
@@ -48,6 +54,43 @@ export class CategoryCreateComponent implements OnInit {
       this.toast.show(error?.error?.message ?? "Không thể thêm loại sản phẩm")
     })
   };
+
+  startEdit(category: Category) {
+    this.editingId = category.id;
+    this.editContent.setValue(category.content ?? '');
+  }
+
+  cancelEdit() {
+    this.editingId = undefined;
+  }
+
+  updateCategory() {
+    if (this.isChanging || this.editContent.invalid) return;
+    this.isChanging = true;
+    this.categoryService.updateCategory(this.editingId, {content: this.editContent.value ?? ''}, localStorage.getItem("id")).subscribe(() => {
+      this.isChanging = false;
+      this.cancelEdit();
+      this.toast.show("Cập nhật loại sản phẩm thành công")
+      this.getAllCategory();
+    }, error => {
+      this.isChanging = false;
+      this.toast.show(error?.error?.message ?? "Không thể cập nhật loại sản phẩm")
+    })
+  }
+
+  deleteCategory(category: Category) {
+    if (this.isChanging || !confirm(`Xóa loại sản phẩm "${category.content}"?`)) return;
+    this.isChanging = true;
+    this.categoryService.deleteCategory(category.id, localStorage.getItem("id")).subscribe(() => {
+      this.isChanging = false;
+      this.toast.show("Đã xóa loại sản phẩm")
+      this.getAllCategory();
+    }, error => {
+      // Ví dụ: loại này vẫn còn sản phẩm
+      this.isChanging = false;
+      this.toast.show(error?.error?.message ?? "Không thể xóa loại sản phẩm")
+    })
+  }
 
   getAllCategory() {
     this.categoryService.getAllCategory().subscribe(rs => {

@@ -11,4 +11,7 @@ export interface OrderPayment {
   updatedAt?: string;
   orderPaymentStatus?: string
   estimatedOverdue?: boolean
+  /** Người mua đã gửi yêu cầu trả hàng, đang chờ admin duyệt */
+  returnRequestedAt?: string | null
+  returnRejectedAt?: string | null
 }

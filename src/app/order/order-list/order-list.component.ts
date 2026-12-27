@@ -22,7 +22,6 @@ export class OrderListComponent implements OnInit {
   idOrderProduct: any
   isLoading: boolean = true;
   messageLoadError?: string
-  showLoginModal = false;
   errorObject?: ErrorObject
   private lastRequest = 0;
 
@@ -33,7 +32,6 @@ export class OrderListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.checkLogin();
     if (this.idUser == null || this.idUser == '') return;
     this.getAllOrderByUser();
   }
@@ -51,10 +49,6 @@ export class OrderListComponent implements OnInit {
   /** Giỏ có sản phẩm vượt tồn kho thì server cũng sẽ từ chối, nên báo trước khi đặt */
   get hasOverStockProduct(): boolean {
     return this.orderProductDetailDTOS?.some(isOverStock) ?? false;
-  }
-
-  checkLogin() {
-    this.showLoginModal = this.idUser == null || this.idUser == '';
   }
 
   removeFromCart(idOrderProductDetail: any) {

@@ -66,6 +66,11 @@ export function isOverdue(order?: OrderPayment): boolean {
     && (order.orderPaymentStatus == 'ORDER_SUCCESSFUL' || order.orderPaymentStatus == 'ORDER_CONFIRM');
 }
 
+// Đơn đã giao, người mua đã gửi yêu cầu trả hàng và admin chưa duyệt
+export function isReturnRequested(order?: OrderPayment): boolean {
+  return order?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL' && order.returnRequestedAt != null;
+}
+
 // Ngày sinh từ API ("1990-05-20T00:00:00.000+00:00") thành giá trị của <input type="date">
 export function toDateInput(value?: string | null): string {
   return value ? value.slice(0, 10) : '';

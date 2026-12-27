@@ -22,4 +22,12 @@ export class CategoryService {
     return this.http.post<Category>(API_URL + `/create-category?idUser=${idUser}`, category)
   }
 
+  updateCategory(idCategory: any, category: Category, idUser: any): Observable<any> {
+    return this.http.post<any>(API_URL + `/update-category?idCategory=${idCategory}&idUser=${idUser}`, category)
+  }
+
+  deleteCategory(idCategory: any, idUser: any): Observable<any> {
+    return this.http.delete<any>(API_URL + `/delete-category?idCategory=${idCategory}&idUser=${idUser}`)
+  }
+
 }

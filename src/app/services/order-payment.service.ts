@@ -25,6 +25,18 @@ export class OrderPaymentService {
     return this.http.put<any>(API_URL + `/update-status-payment?idUser=${idUser}&idOrderPayment=${idOrderPayment}&status=${status}`, {})
   }
 
+  requestReturn(idUser: any, idOrderPayment: any): Observable<OrderPayment> {
+    return this.http.put<OrderPayment>(API_URL + `/request-return?idUser=${idUser}&idOrderPayment=${idOrderPayment}`, {})
+  }
+
+  rejectReturn(idUser: any, idOrderPayment: any): Observable<OrderPayment> {
+    return this.http.put<OrderPayment>(API_URL + `/reject-return?idUser=${idUser}&idOrderPayment=${idOrderPayment}`, {})
+  }
+
+  getAllReturnRequested(idUser: any, page: number): Observable<Page<OrderPayment>> {
+    return this.http.get<Page<OrderPayment>>(API_URL + `/get-return-requested?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}`)
+  }
+
   getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser: any, orderPaymentStatus: any, page: number): Observable<Page<OrderPayment>> {
     return this.http.get<Page<OrderPayment>>(API_URL + `/get-all-order-payment?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}&orderPaymentStatus=${orderPaymentStatus}`)
   }

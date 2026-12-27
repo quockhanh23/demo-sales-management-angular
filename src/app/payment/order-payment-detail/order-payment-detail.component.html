@@ -15,6 +15,7 @@
           <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == orderPayment?.orderPaymentStatus">Đơn hàng trả về</span>
           <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đã giao hàng</span>
           <span *ngIf="isOverdue(orderPayment)" class="app-badge app-badge-danger">Quá hạn giao</span>
+          <span *ngIf="isReturnRequested(orderPayment)" class="app-badge app-badge-warning">Chờ duyệt trả hàng</span>
         </h1>
         <p class="page-subtitle" *ngIf="orderPayment">Mã đơn hàng: {{orderPayment.idShoppingCart}}</p>
       </div>
@@ -29,7 +30,10 @@
         <span class="material-icons">inventory</span>{{role == 'ROLE_ADMIN' ? 'Xác nhận đã giao hàng' : 'Đã nhận được hàng'}}
       </button>
       <button *ngIf="canReturn()" (click)="returnOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
-        <span class="material-icons">assignment_return</span>Trả hàng
+        <span class="material-icons">assignment_return</span>{{returnLabel}}
+      </button>
+      <button *ngIf="canRejectReturn()" (click)="rejectReturn()" [disabled]="isUpdating" type="button" class="btn btn-light">
+        <span class="material-icons">block</span>Từ chối trả hàng
       </button>
       <button *ngIf="canCancel()" (click)="cancelOrder()" [disabled]="isUpdating" type="button" class="btn btn-outline-danger">
         <span class="material-icons">cancel</span>Hủy đơn hàng
@@ -68,6 +72,14 @@
             <dd>{{orderPayment.deliveryMethod}}</dd>
             <dt>Dự kiến ngày giao hàng</dt>
             <dd>{{orderPayment.estimatedDelivery | date:"dd/MM/yyyy"}}</dd>
+            <ng-container *ngIf="isReturnRequested(orderPayment)">
+              <dt>Yêu cầu trả hàng</dt>
+              <dd>Đang chờ duyệt, gửi lúc {{orderPayment.returnRequestedAt | date:"dd/MM/yyyy HH:mm:ss"}}</dd>
+            </ng-container>
+            <ng-container *ngIf="orderPayment.orderPaymentStatus == 'DELIVERY_SUCCESSFUL' && orderPayment.returnRejectedAt">
+              <dt>Yêu cầu trả hàng</dt>
+              <dd class="text-danger">Bị từ chối lúc {{orderPayment.returnRejectedAt | date:"dd/MM/yyyy HH:mm:ss"}}</dd>
+            </ng-container>
             <dt>Ghi chú</dt>
             <dd class="order-note">{{orderPayment.note}}</dd>
           </dl>

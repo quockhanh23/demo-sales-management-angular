@@ -1,5 +1,6 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousQueryParams, getPreviousUrl, isOverdue} from "../../shared/utils";
+import {Observable} from "rxjs";
+import {getPreviousQueryParams, getPreviousUrl, isOverdue, isReturnRequested} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -20,6 +21,7 @@ import {ToastService} from "../../services/toast.service";
 export class OrderPaymentDetailComponent implements OnInit {
 
   readonly isOverdue = isOverdue;
+  readonly isReturnRequested = isReturnRequested;
 
   orderPayment?: OrderPayment
   orderPaymentHistories?: OrderPaymentHistory[]
@@ -61,8 +63,23 @@ export class OrderPaymentDetailComponent implements OnInit {
       || this.orderPayment?.orderPaymentStatus == 'ORDER_CONFIRM';
   }
 
+  get isAdmin(): boolean {
+    return this.role == 'ROLE_ADMIN';
+  }
+
+  /** Người mua đã gửi yêu cầu thì chờ admin duyệt, không gửi thêm */
   canReturn(): boolean {
-    return this.orderPayment?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL';
+    return this.orderPayment?.orderPaymentStatus == 'DELIVERY_SUCCESSFUL'
+      && (this.isAdmin || !isReturnRequested(this.orderPayment));
+  }
+
+  canRejectReturn(): boolean {
+    return this.isAdmin && isReturnRequested(this.orderPayment);
+  }
+
+  get returnLabel(): string {
+    if (!this.isAdmin) return 'Yêu cầu trả hàng';
+    return isReturnRequested(this.orderPayment) ? 'Đồng ý trả hàng' : 'Trả hàng';
   }
 
   cancelOrder() {
@@ -70,13 +87,29 @@ export class OrderPaymentDetailComponent implements OnInit {
   }
 
   returnOrder() {
-    if (confirm("Bạn có chắc muốn trả đơn hàng này?")) this.updateStatusPayment('ORDER_RETURN');
+    if (this.isAdmin) {
+      if (confirm("Xác nhận đã nhận lại hàng? Tồn kho sẽ được cộng lại.")) this.updateStatusPayment('ORDER_RETURN');
+      return;
+    }
+    if (confirm("Gửi yêu cầu trả đơn hàng này? Cửa hàng sẽ xem xét và duyệt.")) {
+      this.updateOrder(this.orderPaymentService.requestReturn(this.idUserLogin, this.idOrderPayment));
+    }
+  }
+
+  rejectReturn() {
+    if (!confirm("Từ chối yêu cầu trả đơn hàng này?")) return;
+    this.updateOrder(this.orderPaymentService.rejectReturn(this.idUserLogin, this.idOrderPayment));
   }
 
   updateStatusPayment(status: any) {
+    this.updateOrder(this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status));
+  }
+
+  /** Request chỉ được gửi khi subscribe, nên bấm đúp vẫn chỉ gửi 1 lần */
+  private updateOrder(request: Observable<OrderPayment>) {
     if (this.idOrderPayment == null || this.isUpdating) return;
     this.isUpdating = true;
-    this.orderPaymentService.updateStatusPayment(this.idUserLogin, this.idOrderPayment, status).subscribe(rs => {
+    request.subscribe(rs => {
       this.isUpdating = false;
       // API trả về đơn đã cập nhật; người đặt, địa chỉ, sản phẩm giữ nguyên nên không tải lại
       this.orderPayment = rs;

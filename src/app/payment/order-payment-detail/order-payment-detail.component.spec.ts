@@ -50,6 +50,38 @@ describe('OrderPaymentDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Địa chỉ giao hàng');
   });
 
+  it('should let the buyer request a return once and only the admin approve or reject it', () => {
+    const http = TestBed.inject(HttpTestingController);
+    spyOn(window, 'confirm').and.returnValue(true);
+    const buttons = () => {
+      fixture.detectChanges();
+      return Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).map(b => b.textContent ?? '');
+    };
+    const has = (label: string) => buttons().some(b => b.includes(label));
+    component.idOrderPayment = '1';
+    component.role = 'ROLE_BUYER';
+    component.orderPayment = {id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL'};
+    expect(has('Yêu cầu trả hàng')).toBeTrue();
+    component.returnOrder();
+    component.returnOrder();
+    const requested = {id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRequestedAt: '2026-01-01T00:00:00Z'};
+    http.expectOne(r => r.url.includes('/request-return')).flush(requested);
+    http.expectNone(r => r.url.includes('/update-status-payment'));
+    expect(has('trả hàng')).toBeFalse();
+    expect(fixture.nativeElement.textContent).toContain('Chờ duyệt trả hàng');
+
+    component.role = 'ROLE_ADMIN';
+    expect(has('Đồng ý trả hàng')).toBeTrue();
+    expect(has('Từ chối trả hàng')).toBeTrue();
+    component.rejectReturn();
+    http.expectOne(r => r.url.includes('/reject-return'))
+      .flush({id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRejectedAt: '2026-01-02T00:00:00Z'});
+    expect(has('Từ chối trả hàng')).toBeFalse();
+    expect(fixture.nativeElement.textContent).toContain('Bị từ chối lúc');
+    component.returnOrder();
+    http.expectOne(r => r.url.includes('/update-status-payment') && r.url.endsWith('status=ORDER_RETURN'));
+  });
+
   it('should reload the order when its status was changed by someone else', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);

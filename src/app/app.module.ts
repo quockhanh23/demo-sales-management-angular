@@ -19,6 +19,7 @@ import {CheckoutComponent} from './order/checkout/checkout.component';
 import {CategoryCreateComponent} from './category/category-create/category-create.component';
 import {OrderPaymentDetailComponent} from './payment/order-payment-detail/order-payment-detail.component';
 import {AdminControlOrderComponent} from './admin/admin-control-order/admin-control-order.component';
+import {AdminInactiveProductComponent} from './admin/admin-inactive-product/admin-inactive-product.component';
 import {PriceFormatPipe} from './pipes/price-format.pipe';
 import {ToastComponent} from './toast/toast.component';
 import {PaginationComponent} from './pagination/pagination.component';
@@ -43,6 +44,7 @@ import {ImgFallbackDirective} from './directives/img-fallback.directive';
     CategoryCreateComponent,
     OrderPaymentDetailComponent,
     AdminControlOrderComponent,
+    AdminInactiveProductComponent,
     PriceFormatPipe,
     ToastComponent,
     PaginationComponent,

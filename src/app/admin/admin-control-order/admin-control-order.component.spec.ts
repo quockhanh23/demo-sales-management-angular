@@ -25,6 +25,19 @@ describe('AdminControlOrderComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should load return requests from their own API', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getAllOrderPayment('RETURN_REQUESTED');
+    http.expectNone(r => r.url.includes('/get-all-payment'));
+    http.expectOne(r => r.url.includes('/get-return-requested')).flush({
+      content: [{id: '1', orderPaymentStatus: 'DELIVERY_SUCCESSFUL', returnRequestedAt: '2026-01-01T00:00:00Z'}],
+      page: {size: 10, number: 0, totalElements: 1, totalPages: 1}
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('Chờ duyệt trả hàng');
+  });
+
   it('should mark only undelivered orders as overdue', () => {
     component.orderPayments = [
       {id: '1', orderPaymentStatus: 'ORDER_CONFIRM', estimatedOverdue: true},
