@@ -35,6 +35,17 @@ describe('ProductListComponent', () => {
     expect(component.products).toEqual([{id: '2'}]);
   });
 
+  it('should not offer an out of stock product to a guest', () => {
+    component.idUser = null;
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.includes('/getAllProduct'))
+      .flush({content: [{id: '1', outOfStock: true}, {id: '2', outOfStock: false}], page: {totalPages: 1}});
+    fixture.detectChanges();
+    const actions = fixture.nativeElement.querySelectorAll('.product-card-actions');
+    expect(actions[0].textContent).toContain('Tạm hết hàng');
+    expect(actions[0].textContent).not.toContain('Thêm vào giỏ');
+    expect(actions[1].textContent).toContain('Thêm vào giỏ');
+  });
+
   it('should show an error and a retry button when the server is unreachable', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url.includes('/getAllProduct')).error(new ProgressEvent('error'));

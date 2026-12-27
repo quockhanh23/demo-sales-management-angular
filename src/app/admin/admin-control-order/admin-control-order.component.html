@@ -7,14 +7,14 @@
         <span class="material-icons">arrow_back</span>
       </a>
       <a *ngIf="filter.idCustomer" class="btn-back" [routerLink]="['/managementUser']"
-         [queryParams]="{keyword: customer?.username}" title="Quay lại người dùng" aria-label="Quay lại người dùng">
+         [queryParams]="userListQueryParams" title="Quay lại người dùng" aria-label="Quay lại người dùng">
         <span class="material-icons">arrow_back</span>
       </a>
       <div>
         <h1 class="page-title">Quản lý đơn hàng</h1>
         <p class="page-subtitle" *ngIf="!filter.idCustomer">Theo dõi và quản lý tất cả đơn hàng trong hệ thống</p>
         <p class="page-subtitle" *ngIf="filter.idCustomer">Đơn của
-          <strong>{{customer ? customer.fullName + ' (' + customer.username + ')' : 'một khách hàng'}}</strong></p>
+          <strong>{{customerLabel}}</strong></p>
       </div>
     </div>
     <span class="app-badge app-badge-primary count-badge-lg">

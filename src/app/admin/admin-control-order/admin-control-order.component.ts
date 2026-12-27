@@ -1,7 +1,9 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder} from "@angular/forms";
 import {ActivatedRoute, ParamMap, Params, Router} from "@angular/router";
-import {getErrorMessage, getLastPageIfOutOfRange, parsePage, setPreviousUrl, trackById} from "../../shared/utils";
+import {
+  getErrorMessage, getLastPageIfOutOfRange, getUserListQueryParams, parsePage, setPreviousUrl, trackById
+} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -38,6 +40,8 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
   filter: OrderFilter = {...NO_FILTER}
   /** Khách đang được lọc đơn (mở từ trang người dùng) */
   customer?: User
+  /** Nút quay lại trang người dùng: về đúng trang và bộ lọc đang xem */
+  readonly userListQueryParams = getUserListQueryParams();
   readonly searchForm = this.formBuilder.nonNullable.group({keyword: '', fromDate: '', toDate: ''});
   messageLoadError?: string
   /** Mở từ trang Tổng quan (?from=dashboard) thì nút quay lại về đó, còn lại về trang chủ */
@@ -99,6 +103,12 @@ export class AdminControlOrderComponent implements OnInit, OnDestroy {
   /** Bỏ từ khóa, ngày và khách đang lọc; giữ tab trạng thái */
   clearSearch() {
     this.showOrders({...NO_FILTER, status: this.filter.status}, 0);
+  }
+
+  get customerLabel(): string {
+    if (!this.customer) return 'một khách hàng';
+    const {fullName, username} = this.customer;
+    return fullName ? `${fullName} (${username})` : username;
   }
 
   get isSearching(): boolean {

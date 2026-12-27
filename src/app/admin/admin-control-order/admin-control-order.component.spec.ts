@@ -3,7 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {AdminControlOrderComponent} from './admin-control-order.component';
 import {HttpTestingController} from '@angular/common/http/testing';
 import {Router} from '@angular/router';
-import {getPreviousQueryParams, getPreviousUrl} from '../../shared/utils';
+import {getPreviousQueryParams, getPreviousUrl, setUserListUrl} from '../../shared/utils';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('AdminControlOrderComponent', () => {
@@ -106,6 +106,18 @@ describe('AdminControlOrderComponent', () => {
     http.expectOne(r => r.url.includes('/getInformation?idUser=5')).flush({fullName: 'Nguyễn An', username: 'an'});
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Nguyễn An (an)');
+    component.customer = {...component.customer!, fullName: null as any};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.page-subtitle strong').textContent).toBe('an');
+  });
+
+  it('should go back to the same page and filter of the user list', () => {
+    setUserListUrl('/managementUser?keyword=a%26b&page=3');
+    const other = TestBed.createComponent(AdminControlOrderComponent);
+    other.componentInstance.filter = {...other.componentInstance.filter, idCustomer: '5'};
+    other.detectChanges();
+    sessionStorage.removeItem('userListUrl');
+    expect(other.nativeElement.querySelector('.btn-back').getAttribute('href')).toBe('/managementUser?keyword=a%26b&page=3');
   });
 
   it('should go back to the dashboard when opened from it, even after changing the filter', async () => {

@@ -3,6 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {AdminControlComponent} from './admin-control.component';
 import {HttpTestingController} from '@angular/common/http/testing';
 import {Router} from '@angular/router';
+import {getUserListQueryParams} from '../../shared/utils';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('AdminControlComponent', () => {
@@ -57,6 +58,7 @@ describe('AdminControlComponent', () => {
     component.search();
     await fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/?keyword=a%26b&status=BANED');
+    expect(getUserListQueryParams()).toEqual({keyword: 'a&b', status: 'BANED'});
     http.expectOne(r => r.url.includes('keyword=a%26b&status=BANED'))
       .flush({content: [{id: '5', username: 'an'}], page: {size: 10, number: 0, totalElements: 1, totalPages: 1}});
     fixture.detectChanges();

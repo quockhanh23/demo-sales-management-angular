@@ -53,7 +53,7 @@
           <span class="app-badge app-badge-danger" *ngIf="pr?.outOfStock == true">Hết hàng</span>
         </div>
         <div class="product-card-actions">
-          <button class="btn btn-primary" *ngIf="idUser == null" [routerLink]="['/login']"
+          <button class="btn btn-primary" *ngIf="idUser == null && pr?.outOfStock == false" [routerLink]="['/login']"
                   [queryParams]="{returnUrl: currentUrl}">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
           </button>
@@ -61,7 +61,7 @@
                   [disabled]="addingIds.has(pr.id)" (click)="addToCart(pr)">
             <span class="material-icons">add_shopping_cart</span>Thêm vào giỏ
           </button>
-          <button class="btn btn-light" disabled *ngIf="idUser != null && pr?.outOfStock == true">
+          <button class="btn btn-light" disabled *ngIf="pr?.outOfStock == true">
             <span class="material-icons">remove_shopping_cart</span>Tạm hết hàng
           </button>
         </div>

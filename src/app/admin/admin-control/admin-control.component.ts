@@ -1,7 +1,7 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {FormBuilder} from "@angular/forms";
 import {ActivatedRoute, Router} from "@angular/router";
-import {getErrorMessage, getLastPageIfOutOfRange, PAGE_SIZE, parsePage, trackById} from "../../shared/utils";
+import {getErrorMessage, getLastPageIfOutOfRange, PAGE_SIZE, parsePage, setUserListUrl, trackById} from "../../shared/utils";
 import {AdminService} from "../../services/admin.service";
 import {ToastService} from "../../services/toast.service";
 import {UserDTO} from "../../models/user-dto";
@@ -69,13 +69,16 @@ export class AdminControlComponent implements OnInit, OnDestroy {
   getAllUser(page = this.currentPage) {
     this.loadUsers(page);
     this.router.navigate([], {
-      relativeTo: this.activatedRoute, replaceUrl: true,
-      queryParams: {
-        keyword: this.filter.keyword || null,
-        status: this.filter.status || null,
-        page: page > 0 ? page + 1 : null,
-      },
+      relativeTo: this.activatedRoute, queryParams: this.urlParams, replaceUrl: true,
     }).then();
+  }
+
+  private get urlParams() {
+    return {
+      keyword: this.filter.keyword || null,
+      status: this.filter.status || null,
+      page: this.currentPage > 0 ? this.currentPage + 1 : null,
+    };
   }
 
   private loadUsers(page: number) {
@@ -83,6 +86,7 @@ export class AdminControlComponent implements OnInit, OnDestroy {
     this.loadStarted = true;
     this.currentPage = page;
     this.searchForm.setValue(this.filter);
+    setUserListUrl(this.router.createUrlTree(['/managementUser'], {queryParams: this.urlParams}).toString());
     this.adminService.getAllUser(this.idUser, page, this.filter.keyword, this.filter.status).subscribe(result => {
       if (request !== this.lastRequest) return; // đã chuyển trang khác trong lúc chờ
       const lastPage = getLastPageIfOutOfRange(page, result.page.totalPages);

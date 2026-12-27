@@ -31,9 +31,25 @@ export function getPreviousUrl(): string {
 
 // Phần ?page=...&productName=... của trang trước, để quay lại đúng trang và từ khoá đang xem
 export function getPreviousQueryParams(): Record<string, string> {
+  return readQueryParams(readPreviousUrl());
+}
+
+function readQueryParams(url: string): Record<string, string> {
   const params: Record<string, string> = {};
-  new URLSearchParams(readPreviousUrl().split('?')[1] ?? '').forEach((value, key) => params[key] = value);
+  new URLSearchParams(url.split('?')[1] ?? '').forEach((value, key) => params[key] = value);
   return params;
+}
+
+const USER_LIST_URL_KEY = 'userListUrl';
+
+// Nhớ riêng với previousUrl: trang đơn của một khách ghi đè previousUrl để chi tiết đơn quay lại được
+export function setUserListUrl(url: string) {
+  sessionStorage.setItem(USER_LIST_URL_KEY, url);
+}
+
+// Trang, từ khóa và bộ lọc đang xem ở trang quản lý người dùng
+export function getUserListQueryParams(): Record<string, string> {
+  return readQueryParams(sessionStorage.getItem(USER_LIST_URL_KEY) ?? '');
 }
 
 // Trang cần mở sau khi đăng nhập; chỉ nhận đường dẫn trong ứng dụng
