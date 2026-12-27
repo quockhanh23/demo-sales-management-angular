@@ -78,6 +78,31 @@ describe('CheckoutComponent', () => {
     }
   });
 
+  it('should link to the orders when the order exists or may exist, but not for other errors', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const link = () => {
+      fixture.detectChanges();
+      return Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('a'))
+        .find(a => a.textContent?.includes('Xem đơn hàng'))?.getAttribute('href');
+    };
+    const submit = () => {
+      http.match(() => true);
+      component.idOrderProduct = '1';
+      component.orderProductDetailDTOS = [{id: '1'}] as any;
+      component.addressInUse = {id: '1'} as any;
+      component.updateStatus();
+      return http.expectOne(r => r.url.includes('/create-payment'));
+    };
+    submit().error(new ProgressEvent('error'));
+    expect(component.messageError).toContain('có thể đã được tạo');
+    expect(link()).toBe('/detailUser?tab=order');
+    submit().flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    expect(link()).toBeUndefined();
+    submit().flush({message: 'đã đặt'}, {status: 409, statusText: 'Conflict'});
+    expect(component.messageError).toBe('đã đặt');
+    expect(link()).toBe('/detailUser?tab=order');
+  });
+
   it('should reload the address when the order is rejected', () => {
     const http = TestBed.inject(HttpTestingController);
     http.match(() => true);

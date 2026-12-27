@@ -15,6 +15,9 @@ import {
   IMAGE_TOO_LARGE_MESSAGE, MAX_IMAGE_SIZE, PRICE_VALIDATORS, quantityValidators, whitespaceValidator
 } from "../../shared/validators";
 import {ToastService} from "../../services/toast.service";
+import {CategoryService} from "../../services/category.service";
+import {Category} from "../../models/category";
+import {Product} from "../../models/product";
 
 const QUANTITY_VALIDATORS = quantityValidators(0);
 
@@ -28,8 +31,13 @@ export class ProductDetailComponent implements OnInit {
   readonly trackById = trackById;
 
   product?: ProductDTO
+  categories?: Category[]
+  categoryLoadError?: string
   comments?: Comment[]
+  /** Trang bình luận đang hiển thị */
   commentPage = 0
+  /** Trang vừa yêu cầu; tải lỗi thì nút Thử lại tải trang này */
+  requestedCommentPage = 0
   commentTotalPages = 0
   commentTotal = 0
   /** Số thứ tự lần tải bình luận gần nhất, để bỏ qua kết quả về chậm của lần tải trước */
@@ -62,6 +70,7 @@ export class ProductDetailComponent implements OnInit {
 
   productForm: FormGroup = this.formBuilder.group({
     productName: new FormControl(''),
+    idCategory: new FormControl(''),
     price: new FormControl(''),
     quantity: new FormControl('', QUANTITY_VALIDATORS),
     image: new FormControl(''),
@@ -80,6 +89,7 @@ export class ProductDetailComponent implements OnInit {
               private uploadFileService: UploadFileService,
               private orderService: OrderService,
               private productService: ProductService,
+              private categoryService: CategoryService,
               private toast: ToastService) {
     this.idUser = localStorage.getItem("id")
     this.role = localStorage.getItem("role")
@@ -95,6 +105,8 @@ export class ProductDetailComponent implements OnInit {
       this.idProduct = param.get('id');
       this.detailProduct();
       this.loadStars()
+      // Bỏ bình luận của sản phẩm trước (khi chuyển sang sản phẩm khác trên cùng trang)
+      this.comments = undefined;
       this.getAllCommentByProduct(0)
     })
     this.isAdmin = this.role == "ROLE_ADMIN";
@@ -138,6 +150,16 @@ export class ProductDetailComponent implements OnInit {
 
   openUpdateForm() {
     this.checkUpdateProduct = true;
+    this.getAllCategory();
+  }
+
+  getAllCategory() {
+    this.categoryService.getAllCategory().subscribe(rs => {
+      this.categories = rs;
+      this.categoryLoadError = undefined;
+    }, error => {
+      this.categoryLoadError = error?.error?.message ?? "Không thể tải danh sách thể loại";
+    })
   }
 
   closeUpdateForm() {
@@ -156,6 +178,7 @@ export class ProductDetailComponent implements OnInit {
   private initProductForm() {
     this.productForm = new FormGroup({
       productName: new FormControl(this.product?.productName),
+      idCategory: new FormControl(this.product?.idCategory ?? ''),
       // Dữ liệu cũ có thể có dấu phẩy ("12,000"), ô kiểu number không hiển thị được
       price: new FormControl(this.product?.price?.replace(/,/g, ''), PRICE_VALIDATORS),
       quantity: new FormControl(this.product?.quantity, QUANTITY_VALIDATORS),
@@ -167,7 +190,7 @@ export class ProductDetailComponent implements OnInit {
   updateProduct() {
     if (this.isUpdating || this.productForm.invalid) return;
     this.isUpdating = true;
-    let product = {
+    let product: Product = {
       productName: this.productForm.value.productName,
       // Bỏ dấu phẩy ngăn cách hàng nghìn (giống form tạo sản phẩm), backend chỉ nhận số
       price: String(this.productForm.value.price ?? '').replace(/,/g, ''),
@@ -176,6 +199,9 @@ export class ProductDetailComponent implements OnInit {
       description: this.productForm.value.description,
       image: getUploadedImagePath(this.fileDetail)
     }
+    // Chỉ gửi thể loại khi có đổi: không gửi thì backend giữ thể loại cũ (kể cả thể loại đã bị xóa)
+    const idCategory = String(this.productForm.value.idCategory ?? '');
+    if (idCategory && idCategory != String(this.product?.idCategory ?? '')) product.idCategory = idCategory;
     this.productService.updateProduct(product, this.idProduct, this.idUser, "ACTIVE").subscribe(() => {
       this.isUpdating = false
       this.clearSelectedFile();
@@ -306,7 +332,7 @@ export class ProductDetailComponent implements OnInit {
 
   getAllCommentByProduct(page = this.commentPage) {
     const request = ++this.lastCommentRequest;
-    this.commentPage = page;
+    this.requestedCommentPage = page;
     this.commentService.getAllCommentByProduct(this.idProduct, page).subscribe(rs => {
       if (request !== this.lastCommentRequest) return;
       // Ví dụ: vừa xóa bình luận cuối cùng của trang cuối
@@ -317,6 +343,7 @@ export class ProductDetailComponent implements OnInit {
       }
       this.commentsLoadError = undefined;
       this.comments = rs.content;
+      this.commentPage = page;
       this.commentTotalPages = rs.page.totalPages;
       this.commentTotal = rs.page.totalElements;
     }, error => {

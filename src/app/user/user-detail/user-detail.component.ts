@@ -34,8 +34,11 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   private lastOrderRequest = 0
   readonly orderFilters = [
     {value: '', label: 'Tất cả'},
+    {value: 'ORDER_SUCCESSFUL', label: 'Chờ xác nhận'},
     {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
     {value: 'DELIVERY_SUCCESSFUL', label: 'Hoàn thành'},
+    {value: 'ORDER_CANCELLED', label: 'Đã hủy'},
+    {value: 'ORDER_RETURN', label: 'Đã trả hàng'},
   ]
   messageOrdersError?: string
   messageUserError?: string

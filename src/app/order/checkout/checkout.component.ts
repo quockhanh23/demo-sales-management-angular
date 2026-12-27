@@ -31,6 +31,11 @@ export class CheckoutComponent implements OnInit {
   addressLoadError?: string
   cartLoadError?: string
   messageError?: string
+  /** Đơn đã được tạo hoặc có thể đã được tạo: hiện link để khách kiểm tra */
+  showOrdersLink = false
+  /** Admin không có tab Đơn mua trong trang cá nhân */
+  readonly ordersLink = localStorage.getItem("role") == 'ROLE_ADMIN'
+    ? {path: '/managementOrder', queryParams: {}} : {path: '/detailUser', queryParams: {tab: 'order'}};
   orderSuccess = false
   noteControl = new FormControl('', {nonNullable: true})
   isSubmitting = false
@@ -96,6 +101,7 @@ export class CheckoutComponent implements OnInit {
     if (this.isSubmitting || this.hasUnavailableProduct || this.hasOverStockProduct || this.count == 0 || this.addressInUse == null || this.idOrderProduct == null) return;
     this.isSubmitting = true;
     this.messageError = undefined;
+    this.showOrdersLink = false;
     const noteValue = this.noteControl.value.trim();
     let payment = {
       idUser: this.idUser,
@@ -111,7 +117,11 @@ export class CheckoutComponent implements OnInit {
       this.orderSuccess = true;
     }, error => {
       this.isSubmitting = false;
-      this.messageError = error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
+      // Mất kết nối (status 0): không biết server đã tạo đơn hay chưa. 409: giỏ này đã có đơn từ trước
+      this.showOrdersLink = !error?.status || error.status == 409;
+      this.messageError = !error?.status
+        ? 'Mất kết nối khi đặt hàng, đơn có thể đã được tạo. Vui lòng kiểm tra trước khi đặt lại.'
+        : error?.error?.message ?? 'Đặt hàng thất bại, vui lòng thử lại.'
       // Giá / tồn kho / địa chỉ có thể vừa đổi: tải lại để khách thấy thông tin mới nhất
       this.getAllOrderByUser();
       this.getAddressInUse();
@@ -122,6 +132,7 @@ export class CheckoutComponent implements OnInit {
     this.orderService.removeFromCart(this.idUser, idOrderProductDetail).subscribe(() => {
       // Giỏ đã đổi: lỗi của lần đặt trước không còn đúng
       this.messageError = undefined;
+      this.showOrdersLink = false;
       this.getAllOrderByUser();
     }, error => {
       this.toast.show(error?.error?.message ?? "Không thể xóa sản phẩm khỏi giỏ hàng")

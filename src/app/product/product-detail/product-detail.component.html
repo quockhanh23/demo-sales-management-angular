@@ -114,6 +114,16 @@
             <input type="text" id="description" formControlName="description" class="form-control" maxlength="500"
                    placeholder="Mô tả sản phẩm">
           </div>
+          <div class="mb-3">
+            <label class="form-label" for="category">Thể loại</label>
+            <select id="category" formControlName="idCategory" class="form-select">
+              <option value="" disabled>-- Chọn thể loại --</option>
+              <option *ngFor="let ca of categories" [value]="ca?.id">{{ca?.content}}</option>
+            </select>
+            <div class="form-hint text-danger" *ngIf="categoryLoadError">
+              {{categoryLoadError}}. <span class="link-app" (click)="getAllCategory()">Thử lại</span>
+            </div>
+          </div>
           <div class="row">
             <div class="col-sm-6 mb-3">
               <label class="form-label" for="price">Giá</label>
@@ -199,7 +209,7 @@
       <div class="empty-state py-4" *ngIf="commentsLoadError">
         <span class="material-icons">cloud_off</span>
         <p>{{commentsLoadError}}</p>
-        <button type="button" class="btn btn-primary btn-sm" (click)="getAllCommentByProduct()">
+        <button type="button" class="btn btn-primary btn-sm" (click)="getAllCommentByProduct(requestedCommentPage)">
           <span class="material-icons">refresh</span>Thử lại
         </button>
       </div>

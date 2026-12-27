@@ -184,8 +184,49 @@ describe('ProductDetailComponent', () => {
     component.commentForm.setValue({content: 'Đẹp'});
     component.createComment();
     http.expectOne(r => r.url.includes('/api/comments/create')).flush(null);
-    request(0);
+    request(0).flush(page(0, 2, ['12']));
     expect(component.commentPage).toBe(0);
+  });
+
+  it('should stay on the shown comment page when the next one fails and retry the failed page', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const page = (n: number, id: string) =>
+      ({content: [{id}], page: {size: 10, number: n, totalElements: 11, totalPages: 2}});
+    http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1000', quantity: 5});
+    http.expectOne(r => r.url.includes('/get-comment-by-product')).flush(page(0, '11'));
+    component.getAllCommentByProduct(1);
+    http.expectOne(r => r.url.includes('page=1&')).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(component.commentPage).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Trang 1 / 2');
+    const retry = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'))
+      .find(b => b.textContent?.includes('Thử lại'));
+    retry?.click();
+    http.expectOne(r => r.url.includes('page=1&')).flush(page(1, '1'));
+    expect(component.commentPage).toBe(1);
+    expect(component.commentsLoadError).toBeUndefined();
+  });
+
+  it('should show the current category when editing and send it only when changed', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.isAdmin = true;
+    http.expectOne(r => r.url.includes('/detailProduct'))
+      .flush({productName: 'A', price: '1000', quantity: 5, idCategory: 2});
+    component.openUpdateForm();
+    fixture.detectChanges();
+    http.expectOne(r => r.url.includes('/get-all-category')).flush([{id: 1, content: 'C1'}, {id: 2, content: 'C2'}]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#category');
+    expect(select.selectedOptions[0].textContent).toBe('C2');
+    component.updateProduct();
+    const unchanged = http.expectOne(r => r.url.includes('/update-product'));
+    expect(unchanged.request.body.idCategory).toBeUndefined();
+    unchanged.flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    component.updateProduct();
+    expect(http.expectOne(r => r.url.includes('/update-product')).request.body.idCategory).toBe('1');
   });
 
   it('should send one delete request on double click and remove the comment at once', () => {
