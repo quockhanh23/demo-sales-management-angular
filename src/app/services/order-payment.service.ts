@@ -1,6 +1,8 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "../../environments/environment";
+import {Page} from "../models/page";
+import {PAGE_SIZE} from "../shared/utils";
 import {Observable} from "rxjs";
 import {OrderPayment} from "../models/order-payment";
 import {OrderPaymentHistory} from "../models/order-payment-history";
@@ -23,12 +25,12 @@ export class OrderPaymentService {
     return this.http.put<any>(API_URL + `/update-status-payment?idUser=${idUser}&idOrderPayment=${idOrderPayment}&status=${status}`, {})
   }
 
-  getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser: any, orderPaymentStatus: any): Observable<OrderPayment[]> {
-    return this.http.get<OrderPayment[]>(API_URL + `/get-all-order-payment?idUser=${idUser}&orderPaymentStatus=${orderPaymentStatus}`)
+  getAllOrderPaymentByIdUserAndOrderPaymentStatus(idUser: any, orderPaymentStatus: any, page: number): Observable<Page<OrderPayment>> {
+    return this.http.get<Page<OrderPayment>>(API_URL + `/get-all-order-payment?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}&orderPaymentStatus=${orderPaymentStatus}`)
   }
 
-  getAllOrderPaymentByOrderPaymentStatus(idUser: any, orderPaymentStatus: any): Observable<OrderPayment[]> {
-    return this.http.get<OrderPayment[]>(API_URL + `/get-all-payment?idUser=${idUser}&orderPaymentStatus=${orderPaymentStatus}`)
+  getAllOrderPaymentByOrderPaymentStatus(idUser: any, orderPaymentStatus: any, page: number): Observable<Page<OrderPayment>> {
+    return this.http.get<Page<OrderPayment>>(API_URL + `/get-all-payment?idUser=${idUser}&page=${page}&size=${PAGE_SIZE}&orderPaymentStatus=${orderPaymentStatus}`)
   }
 
   getDetailOrderPayment(idUser: any, idOrderPayment: any): Observable<OrderPayment> {

@@ -1,6 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {trackById} from "../../shared/utils";
+import {parsePage, trackById} from "../../shared/utils";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
 import {OrderService} from "../../services/order.service";
@@ -9,7 +9,6 @@ import {PageImpl} from "../../models/page-impl";
 import {FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
 
-const MAX_PAGE = 1_000_000;
 
 @Component({
   selector: 'app-product-list',
@@ -54,9 +53,7 @@ export class ProductListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Trang, từ khoá và bộ lọc nằm trên URL: mở lại, tải lại trang hay bấm Back đều giữ nguyên
     this.activatedRoute.queryParamMap.subscribe(params => {
-      // Chặn số quá lớn gõ trên URL; trang không tồn tại sẽ được đưa về trang cuối
-      const page = Math.min(Math.floor(Number(params.get('page'))), MAX_PAGE);
-      this.currentPage = page > 1 ? page - 1 : 0;
+      this.currentPage = parsePage(params.get('page'));
       const stock = params.get('stock') == '0' ? '0' : '1';
       const productName = params.get('productName') ?? '';
       if (this.shownParams === JSON.stringify(this.toQueryParams(this.currentPage, productName, stock))) return;

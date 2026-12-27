@@ -21,6 +21,7 @@ import {OrderPaymentDetailComponent} from './payment/order-payment-detail/order-
 import {AdminControlOrderComponent} from './admin/admin-control-order/admin-control-order.component';
 import {PriceFormatPipe} from './pipes/price-format.pipe';
 import {ToastComponent} from './toast/toast.component';
+import {PaginationComponent} from './pagination/pagination.component';
 import {ImageUrlPipe} from './pipes/image-url.pipe';
 import {ImgFallbackDirective} from './directives/img-fallback.directive';
 
@@ -44,6 +45,7 @@ import {ImgFallbackDirective} from './directives/img-fallback.directive';
     AdminControlOrderComponent,
     PriceFormatPipe,
     ToastComponent,
+    PaginationComponent,
     ImageUrlPipe,
     ImgFallbackDirective,
   ],

@@ -1,5 +1,6 @@
 import {environment} from "../../environments/environment";
 import {ShoppingCartDetailDTO} from "../models/ShoppingCartDetailDTO";
+import {OrderPayment} from "../models/order-payment";
 
 // Trang để nút "Quay lại" trỏ về (không quay lại chính trang đăng nhập)
 export function getPreviousUrl(): string {
@@ -42,6 +43,32 @@ export function getOverStockMessage(item: ShoppingCartDetailDTO): string {
   return Number(item.quantity) > 0
     ? `Chỉ còn ${item.quantity} sản phẩm, vui lòng giảm số lượng`
     : 'Sản phẩm đã hết hàng, vui lòng xóa khỏi giỏ hàng';
+}
+
+/** Số dòng mỗi trang của danh sách đơn hàng, người dùng và bình luận */
+export const PAGE_SIZE = 10;
+const MAX_PAGE = 1_000_000;
+
+// Số trang trên URL (tính từ 1) thành số trang gửi API (tính từ 0). Chặn số quá lớn hoặc không hợp lệ gõ trên URL
+export function parsePage(value: string | null): number {
+  const page = Math.min(Math.floor(Number(value)), MAX_PAGE);
+  return page > 1 ? page - 1 : 0;
+}
+
+// Trang không còn tồn tại (dữ liệu vừa giảm, hoặc gõ số trang trên URL) thì trả về trang cuối, còn lại trả về undefined
+export function getLastPageIfOutOfRange(page: number, totalPages: number): number | undefined {
+  return page > 0 && page >= totalPages ? Math.max(totalPages - 1, 0) : undefined;
+}
+
+// Đơn chưa giao xong mà đã qua ngày giao dự kiến (cờ do backend tính, vẫn giữ nguyên sau khi đơn đã giao / hủy)
+export function isOverdue(order?: OrderPayment): boolean {
+  return order?.estimatedOverdue === true
+    && (order.orderPaymentStatus == 'ORDER_SUCCESSFUL' || order.orderPaymentStatus == 'ORDER_CONFIRM');
+}
+
+// Ngày sinh từ API ("1990-05-20T00:00:00.000+00:00") thành giá trị của <input type="date">
+export function toDateInput(value?: string | null): string {
+  return value ? value.slice(0, 10) : '';
 }
 
 // Dùng cho *ngFor: Angular giữ lại các dòng cũ thay vì tạo lại toàn bộ khi danh sách được tải lại

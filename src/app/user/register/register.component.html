@@ -91,6 +91,16 @@
           </div>
           <div class="form-hint">Đúng 8 chữ số</div>
         </div>
+
+        <div class="col-md-6">
+          <label for="dateOfBirth" class="form-label">Ngày sinh</label>
+          <div class="input-icon">
+            <span class="material-icons">cake</span>
+            <input id="dateOfBirth" type="date" formControlName="dateOfBirth" class="form-control"
+                   min="1900-01-01" autocomplete="bday">
+          </div>
+          <div class="form-hint">Không bắt buộc</div>
+        </div>
       </div>
 
       <button [disabled]="!userForm.valid || isSubmitting" class="btn btn-primary w-100 mt-4" type="submit">

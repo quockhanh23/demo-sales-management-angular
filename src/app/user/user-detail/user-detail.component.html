@@ -79,6 +79,8 @@
             <dd>{{user?.fullName}}</dd>
             <dt>Số điện thoại</dt>
             <dd>{{user?.phone}}</dd>
+            <dt>Ngày sinh</dt>
+            <dd>{{user?.dateOfBirth | date:"dd/MM/yyyy":"UTC"}}</dd>
           </dl>
 
           <div *ngIf="updateUser">
@@ -99,6 +101,10 @@
                   <input id="phone" type="text" formControlName="phone" class="form-control"
                          placeholder="Nhập số điện thoại">
                   <div class="form-hint">Gồm đúng 10 chữ số.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="dateOfBirth">Ngày sinh</label>
+                  <input id="dateOfBirth" type="date" formControlName="dateOfBirth" class="form-control" min="1900-01-01">
                 </div>
               </div>
               <div class="d-flex justify-content-end mt-4">
@@ -151,6 +157,7 @@
                       *ngIf="pay?.orderPaymentStatus == 'ORDER_CANCELLED'">Đã hủy</span>
                 <span class="app-badge app-badge-danger"
                       *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
+                <span *ngIf="isOverdue(pay)" class="app-badge app-badge-danger">Quá hạn giao</span>
               </td>
               <td class="text-end">
                 <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="link-app text-nowrap">Xem chi tiết</a>
@@ -160,7 +167,7 @@
               <td colspan="6" class="empty-state">
                 <span class="material-icons d-block mx-auto">cloud_off</span>
                 <p>{{messageOrdersError}}</p>
-                <button type="button" class="btn btn-primary btn-sm" (click)="getAllOrderPayment(selectedOrderStatus)">
+                <button type="button" class="btn btn-primary btn-sm" (click)="getAllOrderPayment(selectedOrderStatus, orderPage)">
                   <span class="material-icons">refresh</span>Thử lại
                 </button>
               </td>
@@ -174,6 +181,8 @@
             </tbody>
           </table>
         </div>
+        <app-pagination [page]="orderPage" [totalPages]="orderTotalPages"
+                        (pageChange)="getAllOrderPayment(selectedOrderStatus, $event)"></app-pagination>
       </section>
 
       <!-- CHANGE PASSWORD -->

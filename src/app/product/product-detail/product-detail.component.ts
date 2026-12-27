@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousQueryParams, getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
+import {getLastPageIfOutOfRange, getPreviousQueryParams, getPreviousUrl, getUploadedImagePath, trackById} from "../../shared/utils";
 import {ActivatedRoute, Router} from "@angular/router";
 import {ProductService} from "../../services/product.service";
 import {ProductDTO} from "../../models/product-dto";
@@ -11,7 +11,9 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {OrderService} from "../../services/order.service";
 import {CommentDTO} from "../../models/comment-dto";
-import {PRICE_VALIDATORS, quantityValidators, whitespaceValidator} from "../../shared/validators";
+import {
+  IMAGE_TOO_LARGE_MESSAGE, MAX_IMAGE_SIZE, PRICE_VALIDATORS, quantityValidators, whitespaceValidator
+} from "../../shared/validators";
 import {ToastService} from "../../services/toast.service";
 
 const QUANTITY_VALIDATORS = quantityValidators(0);
@@ -27,6 +29,11 @@ export class ProductDetailComponent implements OnInit {
 
   product?: ProductDTO
   comments?: Comment[]
+  commentPage = 0
+  commentTotalPages = 0
+  commentTotal = 0
+  /** Số thứ tự lần tải bình luận gần nhất, để bỏ qua kết quả về chậm của lần tải trước */
+  private lastCommentRequest = 0
   commentsLoadError?: string
   starsLoadError?: string
   // starCounts[n] = số đánh giá n sao (n = 1..5)
@@ -88,7 +95,7 @@ export class ProductDetailComponent implements OnInit {
       this.idProduct = param.get('id');
       this.detailProduct();
       this.loadStars()
-      this.getAllCommentByProduct()
+      this.getAllCommentByProduct(0)
     })
     this.isAdmin = this.role == "ROLE_ADMIN";
     this.getAllProductsInCartByUser();
@@ -96,7 +103,7 @@ export class ProductDetailComponent implements OnInit {
 
   loadStars() {
     this.starsLoadError = undefined;
-    this.getAllStarByProduct(this.idProduct)
+    this.countStarByProduct(this.idProduct)
     this.getAllStarByProductAndUser()
   }
 
@@ -149,7 +156,8 @@ export class ProductDetailComponent implements OnInit {
   private initProductForm() {
     this.productForm = new FormGroup({
       productName: new FormControl(this.product?.productName),
-      price: new FormControl(this.product?.price, PRICE_VALIDATORS),
+      // Dữ liệu cũ có thể có dấu phẩy ("12,000"), ô kiểu number không hiển thị được
+      price: new FormControl(this.product?.price?.replace(/,/g, ''), PRICE_VALIDATORS),
       quantity: new FormControl(this.product?.quantity, QUANTITY_VALIDATORS),
       image: new FormControl(this.product?.imageUrl),
       description: new FormControl(this.product?.description),
@@ -203,6 +211,11 @@ export class ProductDetailComponent implements OnInit {
     const file: File | null = event.target.files.item(0);
     this.clearSelectedFile();
     if (file == null) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      event.target.value = '';
+      this.toast.show(IMAGE_TOO_LARGE_MESSAGE);
+      return;
+    }
     this.file = file;
     this.uploading = true;
     this.uploadFileService.upload(file).subscribe(rs => {
@@ -228,7 +241,7 @@ export class ProductDetailComponent implements OnInit {
     this.commentService.createComment(commentDTO).subscribe(() => {
       this.isCommenting = false;
       this.commentForm.reset({content: ''});
-      this.getAllCommentByProduct()
+      this.getAllCommentByProduct(0) // bình luận mới nằm ở trang đầu
     }, error => {
       this.isCommenting = false;
       this.toast.show(error?.error?.message ?? "Không thể gửi bình luận")
@@ -259,14 +272,16 @@ export class ProductDetailComponent implements OnInit {
   createStar() {
     if (this.isRating) return;
     this.isRating = true;
-    this.starService.createProductRating(this.idProduct, this.idUser, this.selected).subscribe(() => {
+    // Giữ số sao đã gửi: người dùng có thể bấm sao khác trong lúc chờ
+    const sent = Number(this.selected);
+    this.starService.createProductRating(this.idProduct, this.idUser, sent).subscribe(() => {
       this.isRating = false;
       // Cập nhật ngay trên màn hình, không cần gọi lại 2 API đánh giá
       // Đánh giá lại: bỏ lượt đếm của số sao cũ
       if (this.check) this.starCounts[Number(this.rating)]--;
-      this.rating = String(this.selected);
+      this.rating = String(sent);
       this.check = true;
-      this.starCounts[this.selected]++;
+      this.starCounts[sent]++;
     }, error => {
       this.isRating = false;
       // Ví dụ: chưa nhận hàng thì chưa được đánh giá -> trở về số sao đã lưu (chưa có thì bỏ chọn)
@@ -289,21 +304,33 @@ export class ProductDetailComponent implements OnInit {
     }, error => this.showStarsError(error))
   }
 
-  getAllCommentByProduct() {
-    this.commentService.getAllCommentByProduct(this.idProduct).subscribe(rs => {
+  getAllCommentByProduct(page = this.commentPage) {
+    const request = ++this.lastCommentRequest;
+    this.commentPage = page;
+    this.commentService.getAllCommentByProduct(this.idProduct, page).subscribe(rs => {
+      if (request !== this.lastCommentRequest) return;
+      // Ví dụ: vừa xóa bình luận cuối cùng của trang cuối
+      const lastPage = getLastPageIfOutOfRange(page, rs.page.totalPages);
+      if (lastPage !== undefined) {
+        this.getAllCommentByProduct(lastPage);
+        return;
+      }
       this.commentsLoadError = undefined;
-      this.comments = rs;
+      this.comments = rs.content;
+      this.commentTotalPages = rs.page.totalPages;
+      this.commentTotal = rs.page.totalElements;
     }, error => {
+      if (request !== this.lastCommentRequest) return;
       this.commentsLoadError = error?.error?.message ?? "Không thể tải bình luận, vui lòng thử lại";
     })
   }
 
-  getAllStarByProduct(id: any) {
-    this.starService.getAllStarByProduct(id).subscribe(rs => {
+  countStarByProduct(id: any) {
+    this.starService.countStarByProduct(id).subscribe(rs => {
       this.starCounts = [0, 0, 0, 0, 0, 0];
       rs.forEach(s => {
-        const n = Number(s.numberOfRate);
-        if (n >= 1 && n <= 5) this.starCounts[n]++;
+        const n = Number(s.star);
+        if (n >= 1 && n <= 5) this.starCounts[n] = s.count;
       });
     }, error => this.showStarsError(error))
   }

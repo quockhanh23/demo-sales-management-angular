@@ -3,6 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ProductDetailComponent} from './product-detail.component';
 import {HttpTestingController} from '@angular/common/http/testing';
 import {TEST_IMPORTS} from '../../testing/test-imports';
+import {ToastService} from '../../services/toast.service';
 
 describe('ProductDetailComponent', () => {
   let component: ProductDetailComponent;
@@ -128,6 +129,27 @@ describe('ProductDetailComponent', () => {
     expect(component.selected).toBe(3);
   });
 
+  it('should record the rating that was sent even if another star is picked while waiting', () => {
+    const http = TestBed.inject(HttpTestingController);
+    component.starCounts = [0, 0, 0, 0, 0, 0];
+    component.getStarValue(5);
+    component.createStar();
+    component.getStarValue(3);
+    http.expectOne(r => r.url.includes('/create-star') && r.url.endsWith('type=5')).flush(null);
+    expect(component.rating).toBe('5');
+    expect(component.starCounts).toEqual([0, 0, 0, 0, 0, 1]);
+  });
+
+  it('should reject an image over 1MB without uploading it', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const toast = spyOn(TestBed.inject(ToastService), 'show');
+    const big = new File([new Uint8Array(1024 * 1024 + 1)], 'a.png');
+    component.selectFile({target: {files: {item: () => big}, value: 'a.png'}});
+    http.expectNone(r => r.url.includes('/uploadInProject'));
+    expect(component.uploading).toBeFalse();
+    expect(toast.calls.mostRecent().args[0]).toContain('1MB');
+  });
+
   it('should hide the add to cart button of an inactive product', () => {
     const http = TestBed.inject(HttpTestingController);
     component.idUser = '1';
@@ -145,6 +167,25 @@ describe('ProductDetailComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Không thể tải bình luận');
     expect(fixture.nativeElement.textContent).not.toContain('Chưa có bình luận nào');
+  });
+
+  it('should page comments, go back to the first page after posting and leave a page that became empty', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const page = (n: number, totalPages: number, ids: string[]) =>
+      ({content: ids.map(id => ({id})), page: {size: 10, number: n, totalElements: 11, totalPages}});
+    const request = (n: number) => http.expectOne(r => r.url.includes('/get-comment-by-product') && r.url.includes(`page=${n}&`));
+    request(0).flush(page(0, 2, ['11']));
+    expect(component.commentTotal).toBe(11);
+    component.getAllCommentByProduct(1);
+    request(1).flush(page(1, 1, []));
+    request(0).flush(page(0, 1, ['11']));
+    expect(component.commentPage).toBe(0);
+    component.commentPage = 1;
+    component.commentForm.setValue({content: 'Đẹp'});
+    component.createComment();
+    http.expectOne(r => r.url.includes('/api/comments/create')).flush(null);
+    request(0);
+    expect(component.commentPage).toBe(0);
   });
 
   it('should send one delete request on double click and remove the comment at once', () => {
@@ -175,13 +216,13 @@ describe('ProductDetailComponent', () => {
   it('should not show zero ratings when loading them fails', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url.includes('/detailProduct')).flush({productName: 'A', price: '1', quantity: 5});
-    http.expectOne(r => r.url.includes('/get-star?')).error(new ProgressEvent('error'));
+    http.expectOne(r => r.url.includes('/get-star-count')).error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Không thể tải đánh giá');
     expect(fixture.nativeElement.textContent).not.toContain('0 đánh giá');
     component.loadStars();
-    http.expectOne(r => r.url.includes('/get-star?')).flush([{numberOfRate: '4'}]);
+    http.expectOne(r => r.url.includes('/get-star-count')).flush([{star: '4', count: 7}]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('1 đánh giá');
+    expect(fixture.nativeElement.textContent).toContain('7 đánh giá');
   });
 });

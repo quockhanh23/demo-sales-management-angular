@@ -12,7 +12,7 @@
       </div>
     </div>
     <span class="app-badge app-badge-primary count-badge-lg">
-      <span class="material-icons">receipt_long</span>{{orderPayments?.length || 0}} đơn hàng
+      <span class="material-icons">receipt_long</span>{{totalOrders}} đơn hàng
     </span>
   </div>
 
@@ -55,6 +55,7 @@
                   *ngIf="pay?.orderPaymentStatus == 'ORDER_CANCELLED'">Đã hủy</span>
             <span class="app-badge app-badge-danger"
                   *ngIf="pay?.orderPaymentStatus == 'ORDER_RETURN'">Đã trả hàng</span>
+            <span *ngIf="isOverdue(pay)" class="app-badge app-badge-danger">Quá hạn giao</span>
           </td>
           <td>
             <a [routerLink]="['/orderPaymentDetail', pay?.id]" class="btn btn-sm btn-outline-primary">
@@ -67,7 +68,7 @@
           <td colspan="6" class="empty-state">
             <span class="material-icons">receipt_long</span>
             <p class="mb-0">{{messageLoadError ?? 'Chưa có đơn hàng nào.'}}</p>
-            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllOrderPayment(selectedStatus)">
+            <button *ngIf="messageLoadError" type="button" class="btn btn-primary btn-sm mt-3" (click)="getAllOrderPayment(selectedStatus, currentPage)">
               <span class="material-icons">refresh</span>Thử lại
             </button>
           </td>
@@ -75,6 +76,8 @@
         </tbody>
       </table>
     </div>
+    <app-pagination [page]="currentPage" [totalPages]="totalPages"
+                    (pageChange)="getAllOrderPayment(selectedStatus, $event)"></app-pagination>
   </div>
 
 </main>

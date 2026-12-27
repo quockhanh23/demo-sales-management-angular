@@ -1,6 +1,6 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from "@angular/router";
-import {trackById} from "../../shared/utils";
+import {getLastPageIfOutOfRange, isOverdue, parsePage, toDateInput, trackById} from "../../shared/utils";
 import {User} from "../../models/user";
 import {UserService} from "../../services/user.service";
 import {AddressService} from "../../services/address.service";
@@ -20,14 +20,18 @@ import {ToastService} from "../../services/toast.service";
   templateUrl: './user-detail.component.html',
   styleUrls: ['./user-detail.component.css']
 })
-export class UserDetailComponent implements OnInit {
+export class UserDetailComponent implements OnInit, OnDestroy {
 
   readonly trackById = trackById;
+  readonly isOverdue = isOverdue;
 
   user?: User
   address?: Address[]
   orderPayments?: OrderPayment[]
   selectedOrderStatus = ''
+  orderPage = 0
+  orderTotalPages = 0
+  private lastOrderRequest = 0
   readonly orderFilters = [
     {value: '', label: 'Tất cả'},
     {value: 'ORDER_CONFIRM', label: 'Đang giao hàng'},
@@ -67,6 +71,7 @@ export class UserDetailComponent implements OnInit {
   userUpdateForm: FormGroup = this.formBuilder.group({
     fullName: new FormControl('',),
     phone: new FormControl('',),
+    dateOfBirth: new FormControl('',),
   });
 
   constructor(private userService: UserService,
@@ -90,18 +95,25 @@ export class UserDetailComponent implements OnInit {
       const tabs = this.role == 'ROLE_ADMIN' ? ['password', 'address'] : ['order', 'password', 'address'];
       const tab = tabs.find(t => t == params.get('tab')) ?? 'profile';
       const status = this.orderFilters.find(f => f.value == params.get('status'))?.value ?? '';
-      if (tab != this.tab || (tab == 'order' && status != this.selectedOrderStatus)) {
+      const page = parsePage(params.get('page'));
+      if (tab != this.tab || (tab == 'order' && (status != this.selectedOrderStatus || page != this.orderPage))) {
         this.tab = tab;
-        if (tab == 'order') this.loadOrders(status);
+        if (tab == 'order') this.loadOrders(status, page);
       }
       this.rememberUrl();
     });
+  }
+
+  ngOnDestroy(): void {
+    // Đã rời trang: bỏ kết quả về muộn, để không chuyển hướng người dùng quay lại trang này
+    this.lastOrderRequest++;
   }
 
   private get urlParams() {
     return {
       tab: this.tab == 'profile' ? null : this.tab,
       status: this.tab == 'order' ? this.selectedOrderStatus || null : null,
+      page: this.tab == 'order' && this.orderPage > 0 ? this.orderPage + 1 : null,
     };
   }
 
@@ -116,20 +128,28 @@ export class UserDetailComponent implements OnInit {
     }).then();
   }
 
-  getAllOrderPayment(status: string) {
-    this.loadOrders(status);
+  getAllOrderPayment(status: string, page = 0) {
+    this.loadOrders(status, page);
     this.syncUrl();
   }
 
-  private loadOrders(status: string) {
+  private loadOrders(status: string, page: number) {
+    const request = ++this.lastOrderRequest;
     this.selectedOrderStatus = status;
+    this.orderPage = page;
     this.orderPaymentService.getAllOrderPaymentByIdUserAndOrderPaymentStatus
-    (this.idUser, status).subscribe(rs => {
-      if (status !== this.selectedOrderStatus) return; // đã chuyển bộ lọc khác trong lúc chờ
+    (this.idUser, status, page).subscribe(rs => {
+      if (request !== this.lastOrderRequest) return; // đã chuyển bộ lọc / trang khác trong lúc chờ
+      const lastPage = getLastPageIfOutOfRange(page, rs.page.totalPages);
+      if (lastPage !== undefined) {
+        this.getAllOrderPayment(status, lastPage);
+        return;
+      }
       this.messageOrdersError = undefined;
-      this.orderPayments = rs;
+      this.orderPayments = rs.content;
+      this.orderTotalPages = rs.page.totalPages;
     }, error => {
-      if (status !== this.selectedOrderStatus) return;
+      if (request !== this.lastOrderRequest) return;
       this.orderPayments = undefined;
       this.messageOrdersError = error?.error?.message ?? "Không thể tải danh sách đơn hàng, vui lòng thử lại";
     })
@@ -167,22 +187,28 @@ export class UserDetailComponent implements OnInit {
     if (this.idUser == null || this.idUser == "") return
     const fullName = (this.userUpdateForm.value.fullName ?? '').trim();
     const phone = (this.userUpdateForm.value.phone ?? '').trim();
+    const dateOfBirth = this.userUpdateForm.value.dateOfBirth ?? '';
     // Backend hiểu giá trị rỗng là "giữ nguyên", nên phải báo ở đây khi người dùng xoá trống ô đã có dữ liệu
     if ((!fullName && this.user?.fullName) || (!phone && this.user?.phone)) {
       this.messageErrorUpdateUser = "Họ tên và số điện thoại không được để trống"
       return;
     }
+    if (!dateOfBirth && this.user?.dateOfBirth) {
+      this.messageErrorUpdateUser = "Ngày sinh không được để trống"
+      return;
+    }
     // Chỉ gửi ô có thay đổi
-    let updateUser = {
+    let updateUser: { fullName: string, phone: string, dateOfBirth?: string } = {
       fullName: fullName == this.user?.fullName ? '' : fullName,
       phone: phone == this.user?.phone ? '' : phone,
     }
-    if (!updateUser.fullName && !updateUser.phone) {
+    if (dateOfBirth != toDateInput(this.user?.dateOfBirth)) updateUser.dateOfBirth = dateOfBirth;
+    if (!updateUser.fullName && !updateUser.phone && !updateUser.dateOfBirth) {
       this.closeUpdateUser();
       return;
     }
     this.userService.updateInformation(updateUser, this.idUser).subscribe(rs => {
-      this.userUpdateForm.reset({fullName: '', phone: ''});
+      this.userUpdateForm.reset({fullName: '', phone: '', dateOfBirth: ''});
       this.successMessage = "Cập nhật thông tin thành công !"
       this.toast.show(this.successMessage);
       this.changeTab('profile');
@@ -324,7 +350,7 @@ export class UserDetailComponent implements OnInit {
     if (tab != this.tab) this.messageErrorChangePassword = undefined;
     this.tab = tab;
     // Lần đầu mở tab đơn hàng mới tải danh sách đơn
-    if (tab == 'order' && this.orderPayments == null) this.loadOrders(this.selectedOrderStatus);
+    if (tab == 'order' && this.orderPayments == null) this.loadOrders(this.selectedOrderStatus, this.orderPage);
     this.syncUrl();
   }
 
@@ -340,7 +366,11 @@ export class UserDetailComponent implements OnInit {
 
   openUpdateUser() {
     // Luôn bắt đầu từ thông tin hiện tại, bỏ nội dung và lỗi của lần mở trước
-    this.userUpdateForm.reset({fullName: this.user?.fullName ?? '', phone: this.user?.phone ?? ''});
+    this.userUpdateForm.reset({
+      fullName: this.user?.fullName ?? '',
+      phone: this.user?.phone ?? '',
+      dateOfBirth: toDateInput(this.user?.dateOfBirth),
+    });
     this.messageErrorUpdateUser = undefined;
     this.updateUser = true;
   }

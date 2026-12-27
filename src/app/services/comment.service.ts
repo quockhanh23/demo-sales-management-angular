@@ -4,6 +4,8 @@ import {Observable} from "rxjs";
 import {Comment} from "../models/comment";
 import {CommentDTO} from "../models/comment-dto";
 import {environment} from "../../environments/environment";
+import {Page} from "../models/page";
+import {PAGE_SIZE} from "../shared/utils";
 
 const API_URL = environment.apiUrlHttp + "/api/comments"
 
@@ -15,8 +17,8 @@ export class CommentService {
   constructor(private http: HttpClient) {
   }
 
-  getAllCommentByProduct(idProduct: any): Observable<Comment[]> {
-    return this.http.get<Comment[]>(API_URL + '/get-comment-by-product?idProduct=' + `${idProduct}`)
+  getAllCommentByProduct(idProduct: any, page: number): Observable<Page<Comment>> {
+    return this.http.get<Page<Comment>>(API_URL + `/get-comment-by-product?idProduct=${idProduct}&page=${page}&size=${PAGE_SIZE}`)
   }
 
   createComment(commentDTO: CommentDTO): Observable<CommentDTO> {

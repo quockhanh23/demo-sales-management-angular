@@ -159,7 +159,7 @@
       <h2 class="app-card-title">
         <span class="material-icons">forum</span>Bình luận
       </h2>
-      <span class="app-badge app-badge-primary">{{comments?.length || 0}}</span>
+      <span class="app-badge app-badge-primary">{{commentTotal}}</span>
     </div>
     <div class="app-card-body">
       <p class="mb-4" *ngIf="idUser == null">
@@ -208,6 +208,9 @@
         <span class="material-icons">chat_bubble_outline</span>
         <p class="mb-0">Chưa có bình luận nào</p>
       </div>
+
+      <app-pagination [page]="commentPage" [totalPages]="commentTotalPages"
+                      (pageChange)="getAllCommentByProduct($event)"></app-pagination>
     </div>
   </section>
 </main>

@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {getPreviousQueryParams, getPreviousUrl} from "../../shared/utils";
+import {getPreviousQueryParams, getPreviousUrl, isOverdue} from "../../shared/utils";
 import {OrderPayment} from "../../models/order-payment";
 import {OrderPaymentService} from "../../services/order-payment.service";
 import {UserService} from "../../services/user.service";
@@ -18,6 +18,8 @@ import {ToastService} from "../../services/toast.service";
   styleUrls: ['./order-payment-detail.component.css']
 })
 export class OrderPaymentDetailComponent implements OnInit {
+
+  readonly isOverdue = isOverdue;
 
   orderPayment?: OrderPayment
   orderPaymentHistories?: OrderPaymentHistory[]

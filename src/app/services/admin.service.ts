@@ -3,6 +3,8 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {UserDTO} from "../models/user-dto";
 import {environment} from "../../environments/environment";
+import {Page} from "../models/page";
+import {PAGE_SIZE} from "../shared/utils";
 
 const API_URL = environment.apiUrlHttp + "/api/admin"
 
@@ -14,8 +16,8 @@ export class AdminService {
   constructor(private http: HttpClient) {
   }
 
-  getAllUser(idAdmin: any): Observable<UserDTO[]> {
-    return this.http.get<UserDTO[]>(API_URL + '/get-all-user?idAdmin=' + `${idAdmin}`)
+  getAllUser(idAdmin: any, page: number): Observable<Page<UserDTO>> {
+    return this.http.get<Page<UserDTO>>(API_URL + `/get-all-user?idAdmin=${idAdmin}&page=${page}&size=${PAGE_SIZE}`)
   }
 
   userAction(idAdmin: any, idUser: any, type: string): Observable<any> {

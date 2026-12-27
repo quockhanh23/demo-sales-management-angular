@@ -7,7 +7,6 @@ import {ShoppingCartDTO} from "../../models/ShoppingCartDTO";
 import {Address} from "../../models/address";
 import {AddressService} from "../../services/address.service";
 import {OrderPaymentService} from "../../services/order-payment.service";
-import {switchMap} from "rxjs";
 import {FormControl} from "@angular/forms";
 import {ToastService} from "../../services/toast.service";
 
@@ -106,10 +105,8 @@ export class CheckoutComponent implements OnInit {
       totalOrderAmount: this.shoppingCartDTO?.totalPrice,
       deliveryMethod: 'COD',
     }
-    // Chạy tuần tự: đổi trạng thái giỏ hàng xong mới tạo thanh toán (giữ thứ tự gọi như cũ)
-    this.orderService.changeStatus(this.idOrderProduct, this.idUser, "BOUGHT").pipe(
-      switchMap(() => this.orderPaymentService.createPayment(payment))
-    ).subscribe(() => {
+    // Server tự kiểm tra giỏ, trừ kho và tạo đơn trong cùng 1 lần gọi
+    this.orderPaymentService.createPayment(payment).subscribe(() => {
       this.isSubmitting = false;
       this.orderSuccess = true;
     }, error => {

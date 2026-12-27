@@ -14,6 +14,7 @@
           <span class="app-badge app-badge-danger" *ngIf="'ORDER_CANCELLED' == orderPayment?.orderPaymentStatus">Đơn hàng hủy bỏ</span>
           <span class="app-badge app-badge-danger" *ngIf="'ORDER_RETURN' == orderPayment?.orderPaymentStatus">Đơn hàng trả về</span>
           <span class="app-badge app-badge-success" *ngIf="'DELIVERY_SUCCESSFUL' == orderPayment?.orderPaymentStatus">Đã giao hàng</span>
+          <span *ngIf="isOverdue(orderPayment)" class="app-badge app-badge-danger">Quá hạn giao</span>
         </h1>
         <p class="page-subtitle" *ngIf="orderPayment">Mã đơn hàng: {{orderPayment.idShoppingCart}}</p>
       </div>

@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ProductRating} from "../models/ProductRating";
+import {StarCount} from "../models/star-count";
 import {environment} from "../../environments/environment";
 
 const API_URL = environment.apiUrlHttp + "/api/stars"
@@ -14,8 +15,8 @@ export class StarService {
   constructor(private http: HttpClient) {
   }
 
-  getAllStarByProduct(idProduct: any): Observable<ProductRating[]> {
-    return this.http.get<ProductRating[]>(API_URL + '/get-star?idProduct=' + `${idProduct}`)
+  countStarByProduct(idProduct: any): Observable<StarCount[]> {
+    return this.http.get<StarCount[]>(API_URL + '/get-star-count?idProduct=' + `${idProduct}`)
   }
 
   createProductRating(idProduct: any, idUser: any, type: any): Observable<any> {

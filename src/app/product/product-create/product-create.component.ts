@@ -6,11 +6,10 @@ import {UploadFileService} from "../../services/upload-file.service";
 import {FileDetails} from "../../models/file-details";
 import {CategoryService} from "../../services/category.service";
 import {Category} from "../../models/category";
-import {PRICE_MAX_DIGITS, quantityValidators, whitespaceValidator} from "../../shared/validators";
+import {
+  IMAGE_TOO_LARGE_MESSAGE, MAX_IMAGE_SIZE, PRICE_MAX_DIGITS, quantityValidators, whitespaceValidator
+} from "../../shared/validators";
 import {getUploadedImagePath} from "../../shared/utils";
-
-/** Khớp với spring.servlet.multipart.max-file-size của backend */
-const MAX_IMAGE_SIZE = 1024 * 1024;
 
 @Component({
   selector: 'app-product-create',
@@ -101,7 +100,7 @@ export class ProductCreateComponent implements OnInit {
       this.fileDetail = undefined;
       this.uploading = false;
       this.uploadSuccess = false;
-      this.uploadError = "Ảnh vượt quá dung lượng tối đa 1MB, vui lòng chọn ảnh khác";
+      this.uploadError = IMAGE_TOO_LARGE_MESSAGE;
       return;
     }
     this.file = file;

@@ -22,6 +22,7 @@ export class RegisterComponent implements OnInit {
     phone: new FormControl('', [Validators.required, whitespaceValidator()]),
     pin: new FormControl('', [Validators.required, whitespaceValidator()]),
     fullName: new FormControl('', [Validators.required, whitespaceValidator()]),
+    dateOfBirth: new FormControl(''),
   });
 
   constructor(private userService: UserService,
@@ -47,6 +48,7 @@ export class RegisterComponent implements OnInit {
     userRequest.phone = this.userForm.value.phone
     userRequest.pin = this.userForm.value.pin
     userRequest.fullName = this.userForm.value.fullName
+    if (this.userForm.value.dateOfBirth) userRequest.dateOfBirth = this.userForm.value.dateOfBirth
 
     this.isSubmitting = true
     this.userService.register(userRequest).subscribe(() => {

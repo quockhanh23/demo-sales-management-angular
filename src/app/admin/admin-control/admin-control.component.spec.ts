@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 
 import {AdminControlComponent} from './admin-control.component';
+import {HttpTestingController} from '@angular/common/http/testing';
 import {TEST_IMPORTS} from '../../testing/test-imports';
 
 describe('AdminControlComponent', () => {
@@ -20,5 +21,21 @@ describe('AdminControlComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should number users across pages and ignore an older page that arrives late', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    const page = (n: number, username: string) =>
+      ({content: [{id: username, username}], page: {size: 10, number: n, totalElements: 12, totalPages: 2}});
+    component.getAllUser(0);
+    component.getAllUser(1);
+    http.expectOne(r => r.url.includes('page=1&')).flush(page(1, 'late'));
+    http.expectOne(r => r.url.includes('page=0&')).flush(page(0, 'old'));
+    fixture.detectChanges();
+    expect(component.userDTOS?.[0].username).toBe('late');
+    expect(fixture.nativeElement.querySelector('tbody td').textContent).toBe('11');
+    expect(fixture.nativeElement.textContent).toContain('12 người dùng');
+    expect(fixture.nativeElement.textContent).toContain('Trang 2 / 2');
   });
 });
