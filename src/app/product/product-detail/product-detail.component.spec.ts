@@ -377,4 +377,62 @@ describe('ProductDetailComponent', () => {
     fixture.destroy();
     expect(late.cancelled).toBeTrue();
   });
+
+  describe('after switching to another product', () => {
+    let http: HttpTestingController;
+    let open: (id: string) => void;
+
+    beforeEach(() => {
+      http = TestBed.inject(HttpTestingController);
+      spyOn(window, 'confirm').and.returnValue(true);
+      const params = new Subject<any>();
+      spyOnProperty(TestBed.inject(ActivatedRoute), 'paramMap').and.returnValue(params);
+      component.ngOnInit();
+      open = id => {
+        params.next(convertToParamMap({id}));
+        http.expectOne(r => r.url.endsWith('/detailProduct?idProduct=' + id))
+          .flush({id, productName: 'SP' + id, price: '1', quantity: 1, status: 'ACTIVE'});
+      };
+      open('1');
+    });
+
+    it('should not apply a finished hide or delete to the new product', () => {
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      component.changeProductStatus('INACTIVE');
+      const hide = http.expectOne(r => r.url.includes('/update-status-product'));
+      open('2');
+      hide.flush(null);
+      expect(component.product?.status).toBe('ACTIVE');
+      component.deleteProduct();
+      const remove = http.expectOne(r => r.method == 'DELETE');
+      open('3');
+      remove.flush(null);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(component.isChangingProduct).toBeFalse();
+    });
+
+    it('should keep the edit form and the comment being typed', () => {
+      component.openUpdateForm();
+      component.updateProduct();
+      const update = http.expectOne(r => r.url.includes('/update-product'));
+      component.commentForm.setValue({content: 'cũ'});
+      component.createComment();
+      const comment = http.expectOne(r => r.url.includes('/comments/create'));
+      open('2');
+      component.openUpdateForm();
+      component.commentForm.setValue({content: 'đang gõ'});
+      update.flush(null);
+      comment.flush(null);
+      expect(component.checkUpdateProduct).toBeTrue();
+      expect(component.commentForm.value.content).toBe('đang gõ');
+    });
+
+    it('should not show stars or a comment error of the previous product', () => {
+      component.starCounts = [0, 0, 0, 0, 0, 9];
+      component.commentsLoadError = 'lỗi';
+      open('2');
+      expect(component.starCounts[5]).toBe(0);
+      expect(component.commentsLoadError).toBeUndefined();
+    });
+  });
 });

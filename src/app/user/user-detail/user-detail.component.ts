@@ -242,7 +242,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   }
 
   deleteAddress(idAddress: any) {
-    if (this.idUser == null || this.idUser == "" || this.isDeletingAddress) return
+    if (this.idUser == null || this.idUser == "" || this.isDeletingAddress || this.isSavingAddress) return
     if (!confirm("Xóa địa chỉ này?")) return;
     this.isDeletingAddress = true;
     this.addressService.deleteAddress(this.idUser, idAddress).subscribe(() => {
@@ -263,6 +263,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.userService.getInformation(idUser).subscribe(rs => {
       this.messageUserError = undefined;
       this.user = rs
+      // Form địa chỉ có thể đã mở trước khi tải xong tài khoản
+      if (this.newAddress) this.suggestReceiver();
     }, error => {
       this.messageUserError = getErrorMessage(error, "Không thể tải thông tin tài khoản, vui lòng thử lại");
     })
@@ -318,7 +320,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   }
 
   saveAddress() {
-    if (this.isSavingAddress) return;
+    if (this.isSavingAddress || this.isDeletingAddress) return;
     this.messageErrorAddress = undefined;
     const provinceId = this.selectedProvince;
     const districtId = this.selectedDistrict;
@@ -406,18 +408,23 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     if (this.responseDataProvince != null) this.selectRegionOfEditingAddress();
   }
 
+  /** Chưa có người nhận thì gợi ý theo thông tin tài khoản */
+  private suggestReceiver() {
+    if (this.receiverName || this.receiverPhone) return;
+    this.receiverName = this.user?.fullName ?? '';
+    this.receiverPhone = this.user?.phone ?? '';
+  }
+
   private openAddressForm() {
     this.newAddress = true;
-    // Chưa có người nhận thì gợi ý theo thông tin tài khoản
-    if (!this.receiverName && !this.receiverPhone) {
-      this.receiverName = this.user?.fullName ?? '';
-      this.receiverPhone = this.user?.phone ?? '';
-    }
+    this.suggestReceiver();
     // Lần đầu mở form địa chỉ mới tải danh sách tỉnh
     if (this.responseDataProvince == null) this.getAllProvince();
   }
 
   closeNewAddress() {
+    // Đang lưu thì giữ form, để kết quả trả về không rơi vào form mở sau đó
+    if (this.isSavingAddress) return;
     this.newAddress = false;
     // Đóng form sửa thì bỏ nội dung đang sửa, để lần thêm mới sau không bị lẫn
     if (this.editingAddress) this.resetAddressForm();

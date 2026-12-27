@@ -130,6 +130,11 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       this.loadStars()
       // Bỏ bình luận của sản phẩm trước (khi chuyển sang sản phẩm khác trên cùng trang)
       this.comments = undefined;
+      this.commentsLoadError = undefined;
+      this.commentPage = 0;
+      this.commentTotalPages = 0;
+      this.commentTotal = 0;
+      this.starCounts = [0, 0, 0, 0, 0, 0];
       this.getAllCommentByProduct(0)
     })
     this.isAdmin = this.role == "ROLE_ADMIN";
@@ -234,12 +239,14 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     // Chỉ gửi thể loại khi có đổi: không gửi thì backend giữ thể loại cũ (kể cả thể loại đã bị xóa)
     const idCategory = String(this.productForm.value.idCategory ?? '');
     if (idCategory && idCategory != String(this.product?.idCategory ?? '')) product.idCategory = idCategory;
-    this.productService.updateProduct(product, this.idProduct, this.idUser).subscribe(() => {
+    const idProduct = this.idProduct;
+    this.productService.updateProduct(product, idProduct, this.idUser).subscribe(() => {
       this.isUpdating = false
+      this.toast.show("Cập nhật sản phẩm thành công")
+      if (idProduct != this.idProduct) return; // đã sang sản phẩm khác trong lúc chờ
       this.clearSelectedFile();
       this.detailProduct()
       this.checkUpdateProduct = false;
-      this.toast.show("Cập nhật sản phẩm thành công")
     }, error => {
       this.isUpdating = false
       this.toast.error(getErrorMessage(error, "Không thể cập nhật sản phẩm"))
@@ -250,9 +257,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     if (this.isChangingProduct) return;
     if (status == 'INACTIVE' && !confirm("Ẩn sản phẩm này? Khách sẽ không thấy trong danh sách và không đặt mua được.")) return;
     this.isChangingProduct = true;
-    this.productService.updateStatusProduct(this.idProduct, this.idUser, status).subscribe(() => {
+    const idProduct = this.idProduct;
+    this.productService.updateStatusProduct(idProduct, this.idUser, status).subscribe(() => {
       this.isChangingProduct = false;
-      if (this.product) this.product.status = status;
+      if (this.product && idProduct == this.idProduct) this.product.status = status;
       this.toast.show(status == 'INACTIVE' ? "Đã ẩn sản phẩm" : "Đã mở bán lại sản phẩm")
     }, error => {
       this.isChangingProduct = false;
@@ -263,9 +271,16 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   deleteProduct() {
     if (this.isChangingProduct || !confirm("Xóa sản phẩm này? Sản phẩm đã xóa không khôi phục được.")) return;
     this.isChangingProduct = true;
-    this.productService.deleteProduct(this.idProduct, this.idUser).subscribe(() => {
+    const idProduct = this.idProduct;
+    this.productService.deleteProduct(idProduct, this.idUser).subscribe(() => {
       this.toast.show("Đã xóa sản phẩm")
       if (this.destroyed) return; // đã sang trang khác trong lúc chờ
+      if (idProduct != this.idProduct) {
+        // Đã sang sản phẩm khác: ở lại, chỉ tải lại danh sách cùng loại (có thể còn sản phẩm vừa xóa)
+        this.isChangingProduct = false;
+        this.loadRelatedProducts();
+        return;
+      }
       this.router.navigate(this.backLink, {queryParams: this.backQueryParams}).then();
     }, error => {
       this.isChangingProduct = false;
@@ -344,6 +359,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     } as CommentDTO
     this.commentService.createComment(commentDTO).subscribe(() => {
       this.isCommenting = false;
+      if (commentDTO.idProduct != this.idProduct) return; // đã sang sản phẩm khác, giữ nội dung đang gõ
       this.commentForm.reset({content: ''});
       this.getAllCommentByProduct(0) // bình luận mới nằm ở trang đầu
     }, error => {

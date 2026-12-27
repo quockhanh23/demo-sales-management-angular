@@ -259,4 +259,36 @@ describe('UserDetailComponent', () => {
     expect(component.editingAddress).toBeUndefined();
     expect(component.selectedProvince + component.specificAddress).toBe('');
   });
+
+  it('should suggest the receiver when the account loads after the address form was opened', () => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true);
+    component.getInformation('1');
+    component.openNewAddress();
+    http.expectOne(r => r.url.includes('/getInformation')).flush({fullName: 'An', phone: '0123456789'});
+    expect(component.receiverName + component.receiverPhone).toBe('An0123456789');
+    // Đã gõ thì không ghi đè
+    component.receiverName = 'Bình';
+    component.getInformation('1');
+    http.expectOne(r => r.url.includes('/getInformation')).flush({fullName: 'An', phone: '0123456789'});
+    expect(component.receiverName).toBe('Bình');
+  });
+
+  it('should keep the address form open while saving so the result stays in the same form', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const confirm = spyOn(window, 'confirm').and.returnValue(true);
+    component.idUser = '1';
+    component.responseDataProvince = [{code: 1, name: 'P', districts: [{code: 10, name: 'D', wards: [{code: 100, name: 'W'}]}]}];
+    component.openEditAddress({id: '5', province: 'P', district: 'D', ward: 'W', address: 'x', receiverName: 'A', receiverPhone: '0123456789'});
+    component.saveAddress();
+    component.closeNewAddress();
+    component.deleteAddress('5');
+    expect(confirm).not.toHaveBeenCalled();
+    expect(component.newAddress).toBeTrue();
+    http.expectOne(r => r.url.includes('/update-address')).flush({message: 'x'}, {status: 400, statusText: 'Bad Request'});
+    expect(component.messageErrorAddress).toBe('x');
+    component.closeNewAddress();
+    component.openNewAddress();
+    expect(component.messageErrorAddress).toBeUndefined();
+  });
 });

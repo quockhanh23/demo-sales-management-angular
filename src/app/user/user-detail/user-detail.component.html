@@ -216,7 +216,7 @@
           <button *ngIf="!newAddress" type="button" class="btn btn-primary btn-sm" (click)="openNewAddress()">
             <span class="material-icons">add</span>Thêm địa chỉ
           </button>
-          <button *ngIf="newAddress" type="button" class="btn btn-light btn-sm" (click)="closeNewAddress()">
+          <button *ngIf="newAddress" type="button" class="btn btn-light btn-sm" [disabled]="isSavingAddress" (click)="closeNewAddress()">
             <span class="material-icons">close</span>Đóng
           </button>
         </div>
@@ -245,7 +245,7 @@
                           (click)="openEditAddress(a)">
                     <span class="material-icons">edit</span>Sửa
                   </button>
-                  <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa địa chỉ" [disabled]="isDeletingAddress"
+                  <button type="button" class="btn btn-outline-danger btn-sm" title="Xóa địa chỉ" [disabled]="isDeletingAddress || isSavingAddress"
                           (click)="deleteAddress(a?.id)">
                     <span class="material-icons">delete</span>Xóa
                   </button>
@@ -323,7 +323,7 @@
                          [(ngModel)]="specificAddress">
                 </div>
 
-                <button (click)="saveAddress()" [disabled]="isSavingAddress" type="button" class="btn btn-primary w-100">
+                <button (click)="saveAddress()" [disabled]="isSavingAddress || isDeletingAddress" type="button" class="btn btn-primary w-100">
                   <span class="material-icons">{{editingAddress ? 'save' : 'add_location_alt'}}</span>{{editingAddress ? 'Lưu địa chỉ' : 'Thêm địa chỉ'}}
                 </button>
               </div>
